@@ -1,0 +1,233 @@
+import { useState, useRef, useEffect, useCallback, useMemo } from "react";
+import { Menu, Trash2, Wand2 } from "lucide-react";
+import ChatMessage, { type Message } from "@/components/ChatMessage";
+import ChatInput from "@/components/ChatInput";
+import ModelConfigPanel, { type ModelConfig } from "@/components/ModelConfigPanel";
+import WelcomeScreen from "@/components/WelcomeScreen";
+import ModeSelector from "@/components/ModeSelector";
+import ChatHistorySidebar from "@/components/ChatHistorySidebar";
+import { toast } from "sonner";
+import { useChatHistory } from "@/hooks/useChatHistory";
+import { getMode, type ChatMode } from "@/lib/modes";
+import { streamChat } from "@/lib/chatApi";
+
+const DEFAULT_CONFIG: ModelConfig = { temperature: 0.5, topP: 0.9 };
+
+const Index = () => {
+  const history = useChatHistory();
+  const [isLoading, setIsLoading] = useState(false);
+  const [config, setConfig] = useState<ModelConfig>(DEFAULT_CONFIG);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  const messages: Message[] = history.active?.messages ?? [];
+  const mode: ChatMode = history.active?.mode ?? "chat";
+  const modeMeta = useMemo(() => getMode(mode), [mode]);
+
+  // Auto-scroll on new messages
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
+    }
+  }, [messages]);
+
+  const ensureActive = useCallback(
+    (m: ChatMode) => {
+      if (!history.active) {
+        history.newChat(m);
+      }
+    },
+    [history],
+  );
+
+  const sendMessage = useCallback(
+    async (input: string, overrideMode?: ChatMode) => {
+      const useMode: ChatMode = overrideMode ?? mode;
+      // Create conversation if none active
+      if (!history.active) {
+        history.newChat(useMode);
+      } else if (overrideMode && overrideMode !== mode) {
+        history.setMode(overrideMode);
+      }
+
+      const baseMessages: Message[] = history.active?.messages ?? [];
+      const userMsg: Message = { role: "user", content: input };
+      const optimistic = [...baseMessages, userMsg, { role: "assistant" as const, content: "" }];
+      history.setMessages(optimistic);
+      setIsLoading(true);
+
+      let assistantContent = "";
+      try {
+        await streamChat({
+          payload: {
+            messages: [...baseMessages, userMsg],
+            mode: useMode,
+            temperature: config.temperature,
+            topP: config.topP,
+          },
+          onDelta: (chunk) => {
+            assistantContent += chunk;
+            history.setMessages([
+              ...baseMessages,
+              userMsg,
+              { role: "assistant", content: assistantContent },
+            ]);
+          },
+          onError: (status) => {
+            if (status === 429) toast.error("Rate limit exceeded. Please wait a moment.");
+            else if (status === 402) toast.error("AI credits exhausted. Add funds to continue.");
+            else toast.error("Something went wrong. Please try again.");
+            // Roll back assistant placeholder if nothing streamed
+            if (!assistantContent) {
+              history.setMessages([...baseMessages, userMsg]);
+            }
+          },
+        });
+      } catch (e) {
+        console.error(e);
+        if (!assistantContent) {
+          toast.error("Network error. Please check your connection.");
+          history.setMessages([...baseMessages, userMsg]);
+        }
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [config, history, mode],
+  );
+
+  const handleNewChat = () => {
+    history.newChat(mode);
+    setSidebarOpen(false);
+  };
+
+  const handleSelect = (id: string) => {
+    history.setActiveId(id);
+    setSidebarOpen(false);
+  };
+
+  const handleClearActive = () => {
+    if (!history.active) return;
+    history.setMessages([]);
+  };
+
+  const handleModeChange = (m: ChatMode) => {
+    if (!history.active) {
+      history.newChat(m);
+    } else {
+      history.setMode(m);
+    }
+  };
+
+  return (
+    <div className="flex h-screen w-full overflow-hidden bg-background">
+      <ChatHistorySidebar
+        conversations={history.conversations}
+        activeId={history.activeId}
+        onSelect={handleSelect}
+        onNew={handleNewChat}
+        onDelete={history.deleteChat}
+        onClearAll={history.clearAll}
+        open={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+      />
+
+      <div className="relative flex h-full min-w-0 flex-1 flex-col">
+        {/* Background glow */}
+        <div className="pointer-events-none absolute inset-0 overflow-hidden">
+          <div className="absolute -top-32 left-1/2 h-[600px] w-[800px] -translate-x-1/2 rounded-full bg-primary/[0.04] blur-3xl" />
+          <div className="absolute bottom-0 right-0 h-[400px] w-[400px] rounded-full bg-accent/[0.04] blur-3xl" />
+        </div>
+
+        {/* Header */}
+        <header className="relative z-10 flex items-center justify-between border-b bg-background/70 px-3 py-3 backdrop-blur-xl sm:px-5">
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Open menu"
+              className="flex h-9 w-9 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground lg:hidden"
+            >
+              <Menu className="h-4 w-4" />
+            </button>
+            <div className="flex items-center gap-2.5 lg:hidden">
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl gradient-primary shadow-sm">
+                <Wand2 className="h-4 w-4 text-primary-foreground" />
+              </div>
+              <h1 className="font-display text-sm font-bold leading-none text-foreground">
+                EduGenie AI
+              </h1>
+            </div>
+            <div className="hidden items-center gap-2 lg:flex">
+              <span className="text-base" aria-hidden>
+                {modeMeta.short}
+              </span>
+              <div>
+                <h2 className="font-display text-sm font-bold leading-none text-foreground">
+                  {modeMeta.label} mode
+                </h2>
+                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                  {modeMeta.description}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1">
+            {messages.length > 0 && (
+              <button
+                onClick={handleClearActive}
+                className="flex h-9 items-center gap-1.5 rounded-xl bg-secondary px-3 text-xs font-medium text-secondary-foreground transition-colors hover:bg-secondary/80"
+                title="Clear messages in this chat"
+              >
+                <Trash2 className="h-3 w-3" />
+                Clear
+              </button>
+            )}
+            <ModelConfigPanel config={config} onChange={setConfig} />
+          </div>
+        </header>
+
+        {/* Mode selector */}
+        <div className="relative z-10 mx-auto w-full max-w-3xl px-3 pt-3 sm:px-5">
+          <ModeSelector value={mode} onChange={handleModeChange} />
+        </div>
+
+        {/* Messages */}
+        <div ref={scrollRef} className="relative z-10 flex-1 overflow-y-auto scroll-smooth">
+          {messages.length === 0 ? (
+            <WelcomeScreen
+              onSuggestionClick={(text, m) => {
+                ensureActive(m);
+                sendMessage(text, m);
+              }}
+            />
+          ) : (
+            <div>
+              {messages.map((msg, i) => (
+                <ChatMessage
+                  key={i}
+                  message={msg}
+                  isStreaming={
+                    isLoading && i === messages.length - 1 && msg.role === "assistant"
+                  }
+                />
+              ))}
+              <div className="h-4" />
+            </div>
+          )}
+        </div>
+
+        {/* Input */}
+        <div className="relative z-10">
+          <ChatInput
+            onSend={(text) => sendMessage(text)}
+            disabled={isLoading}
+            placeholder={modeMeta.placeholder}
+          />
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default Index;
