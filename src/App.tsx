@@ -8,6 +8,10 @@ import Auth from "./pages/Auth.tsx";
 import RequireAuth from "@/components/auth/RequireAuth";
 import { AuthProvider } from "@/hooks/useAuth";
 import NotFound from "./pages/NotFound.tsx";
+import Privacy from "./pages/Privacy.tsx";
+import Terms from "./pages/Terms.tsx";
+import DeleteAccountInfo from "./pages/DeleteAccountInfo.tsx";
+import NativeBridge from "@/components/native/NativeBridge";
 
 const queryClient = new QueryClient();
 
@@ -18,6 +22,7 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <AuthProvider>
+        <NativeBridge />
         <Routes>
           <Route
             path="/"
@@ -28,6 +33,9 @@ const App = () => (
             }
           />
           <Route path="/auth" element={<Auth />} />
+          <Route path="/privacy" element={<Privacy />} />
+          <Route path="/terms" element={<Terms />} />
+          <Route path="/delete-account" element={<DeleteAccountInfo />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>

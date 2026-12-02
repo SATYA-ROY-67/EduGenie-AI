@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from "react";
-import { Navigate, useLocation } from "react-router-dom";
+import { Link, Navigate, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Loader2, Mail, Lock, Wand2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { signInWithGoogle } from "@/lib/googleLogin";
+import { emailRedirectUrl, isNativeApp } from "@/lib/platform";
 
 type AuthMode = "signin" | "signup";
 
@@ -42,7 +44,7 @@ const Auth = () => {
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
           password,
-          options: { emailRedirectTo: window.location.origin },
+          options: { emailRedirectTo: emailRedirectUrl() },
         });
         if (error) throw error;
         // With email confirmation on, Supabase returns no session yet.
@@ -57,14 +59,10 @@ const Auth = () => {
 
   const handleGoogle = async () => {
     setBusy(true);
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: window.location.origin },
-    });
-    if (error) {
-      toast.error(error.message);
-      setBusy(false);
-    }
+    const { error } = await signInWithGoogle();
+    if (error) toast.error(error.message);
+    // On the website the page navigates away to Google; in the app an in-app browser opens.
+    if (error || isNativeApp) setBusy(false);
   };
 
   return (
@@ -177,6 +175,11 @@ const Auth = () => {
             </>
           )}
         </div>
+        <p className="mt-4 text-center text-[11px] leading-relaxed text-muted-foreground">
+          Continue karke aap hamari{" "}
+          <Link to="/terms" className="underline hover:text-foreground">Terms</Link> aur{" "}
+          <Link to="/privacy" className="underline hover:text-foreground">Privacy Policy</Link> se agree karte ho.
+        </p>
       </motion.div>
     </div>
   );

@@ -51,6 +51,10 @@ edugenie-ai/
 
 ---
 
+## 🚀 Launch / Deploy
+
+Website, Play Store and App Store launch steps (Hinglish): see **[LAUNCH.md](./LAUNCH.md)**.
+
 ## 🚀 Getting Started
 
 ### 1. Install
