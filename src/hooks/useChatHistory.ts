@@ -70,11 +70,13 @@ export const useChatHistory = () => {
     return conv;
   }, []);
 
-  const updateActive = useCallback(
-    (updater: (c: Conversation) => Conversation) => {
+  // Update a conversation by id. Used so callers can write to a chat they just
+  // created, before React has re-rendered with the new activeId.
+  const updateById = useCallback(
+    (id: string | null, updater: (c: Conversation) => Conversation) => {
       setConversations((prev) => {
-        if (prev.length === 0) return prev;
-        const idx = prev.findIndex((c) => c.id === activeId);
+        if (prev.length === 0 || !id) return prev;
+        const idx = prev.findIndex((c) => c.id === id);
         if (idx === -1) return prev;
         const next = [...prev];
         next[idx] = { ...updater(next[idx]), updatedAt: Date.now() };
@@ -84,19 +86,31 @@ export const useChatHistory = () => {
         return next;
       });
     },
-    [activeId],
+    [],
   );
 
-  const setMessages = useCallback(
-    (msgs: Message[]) => {
-      updateActive((c) => {
+  const updateActive = useCallback(
+    (updater: (c: Conversation) => Conversation) => updateById(activeId, updater),
+    [activeId, updateById],
+  );
+
+  const setMessagesFor = useCallback(
+    (id: string, msgs: Message[]) => {
+      updateById(id, (c) => {
         const firstUser = msgs.find((m) => m.role === "user");
         const title =
           c.title === "New chat" && firstUser ? titleFromMessage(firstUser.content) : c.title;
         return { ...c, messages: msgs, title };
       });
     },
-    [updateActive],
+    [updateById],
+  );
+
+  const setMessages = useCallback(
+    (msgs: Message[]) => {
+      if (activeId) setMessagesFor(activeId, msgs);
+    },
+    [activeId, setMessagesFor],
   );
 
   const setMode = useCallback(
@@ -131,6 +145,7 @@ export const useChatHistory = () => {
     setActiveId,
     newChat,
     setMessages,
+    setMessagesFor,
     setMode,
     deleteChat,
     clearAll,
