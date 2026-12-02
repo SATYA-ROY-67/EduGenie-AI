@@ -130,3 +130,8 @@ html.app-shell #root .h-screen {
 html.app-shell #root .min-h-screen {
   min-height: 100%;
 }
+/* Slide-in drawers (mobile chat sidebar) are position:fixed, so pad them separately. */
+html.app-shell .fixed.inset-y-0 {
+  padding-top: var(--app-safe-top);
+  padding-bottom: var(--app-safe-bottom);
+}
