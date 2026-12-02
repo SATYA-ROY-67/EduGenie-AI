@@ -10,6 +10,11 @@ import { toast } from "sonner";
 import { useChatHistory } from "@/hooks/useChatHistory";
 import { getMode, type ChatMode } from "@/lib/modes";
 import { streamChat } from "@/lib/chatApi";
+import { useUsage, formatResetTime } from "@/hooks/useUsage";
+import UsageBadge from "@/components/usage/UsageBadge";
+import LimitReachedDialog from "@/components/usage/LimitReachedDialog";
+import AccountFooter from "@/components/auth/AccountFooter";
+import { useNavigate } from "react-router-dom";
 
 const DEFAULT_CONFIG: ModelConfig = { temperature: 0.5, topP: 0.9 };
 
@@ -19,6 +24,9 @@ const Index = () => {
   const [config, setConfig] = useState<ModelConfig>(DEFAULT_CONFIG);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const { usage, setUsage, refresh: refreshUsage, limitReached } = useUsage();
+  const [limitDialogOpen, setLimitDialogOpen] = useState(false);
+  const navigate = useNavigate();
 
   const messages: Message[] = history.active?.messages ?? [];
   const mode: ChatMode = history.active?.mode ?? "chat";
@@ -33,6 +41,11 @@ const Index = () => {
 
   const sendMessage = useCallback(
     async (input: string, overrideMode?: ChatMode) => {
+      // Quick client-side check for a friendly UI. The server enforces the real limit.
+      if (limitReached) {
+        setLimitDialogOpen(true);
+        return;
+      }
       const useMode: ChatMode = overrideMode ?? mode;
       // Create conversation if none active. Keep its id so every write below
       // targets this chat, even before React re-renders with the new activeId.
@@ -70,8 +83,14 @@ const Index = () => {
               { role: "assistant", content: assistantContent },
             ]);
           },
-          onError: (status) => {
-            if (status === 429) toast.error("Rate limit exceeded. Please wait a moment.");
+          onError: (status, body) => {
+            if (status === 429 && body?.error === "daily_limit_reached") {
+              if (body.usage) setUsage(body.usage);
+              setLimitDialogOpen(true);
+            } else if (status === 401) {
+              toast.error("Please log in again to continue.");
+              navigate("/auth");
+            } else if (status === 429) toast.error("Rate limit exceeded. Please wait a moment.");
             else if (status === 402) toast.error("AI credits exhausted. Add funds to continue.");
             else toast.error("Something went wrong. Please try again.");
             // Roll back assistant placeholder if nothing streamed
@@ -88,9 +107,10 @@ const Index = () => {
         }
       } finally {
         setIsLoading(false);
+        refreshUsage();
       }
     },
-    [config, history, mode],
+    [config, history, mode, limitReached, setUsage, refreshUsage, navigate],
   );
 
   const handleNewChat = () => {
@@ -127,7 +147,9 @@ const Index = () => {
         onClearAll={history.clearAll}
         open={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
+        footerSlot={<AccountFooter plan={usage?.plan} />}
       />
+      <LimitReachedDialog open={limitDialogOpen} onOpenChange={setLimitDialogOpen} usage={usage} />
 
       <div className="relative flex h-full min-w-0 flex-1 flex-col">
         {/* Background glow */}
@@ -180,6 +202,7 @@ const Index = () => {
                 Clear
               </button>
             )}
+            <UsageBadge usage={usage} onClick={limitReached ? () => setLimitDialogOpen(true) : undefined} />
             <ModelConfigPanel config={config} onChange={setConfig} />
           </div>
         </header>
@@ -215,6 +238,16 @@ const Index = () => {
 
         {/* Input */}
         <div className="relative z-10">
+          {limitReached && (
+            <div className="mx-auto w-full max-w-3xl px-4 pt-3">
+              <button
+                onClick={() => setLimitDialogOpen(true)}
+                className="w-full rounded-xl border border-destructive/20 bg-destructive/5 px-3 py-2 text-center text-xs text-destructive transition-colors hover:bg-destructive/10"
+              >
+                Aaj ke free messages khatam. They reset at {formatResetTime(usage?.resets_at)}.
+              </button>
+            </div>
+          )}
           <ChatInput
             onSend={(text) => sendMessage(text)}
             disabled={isLoading}
