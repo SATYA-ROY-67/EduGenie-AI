@@ -38,27 +38,37 @@ const todayIST = () => new Date(Date.now() + 5.5 * 60 * 60 * 1000).toISOString()
 // AI provider (same keys as the chat function)
 // ---------------------------------------------------------------------------
 async function callAI(system: string, user: string): Promise<string> {
+  // Provider order: Groq (free tier) → OpenRouter → Lovable AI Gateway.
+  const GROQ_API_KEY = Deno.env.get("GROQ_API_KEY");
   const OPENROUTER_API_KEY = Deno.env.get("OPENROUTER_API_KEY");
   const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+  // Quizzes need clean JSON; a stronger model can be set without a code change.
+  const STUDY_TOOLS_MODEL = Deno.env.get("STUDY_TOOLS_MODEL");
 
   let endpoint: string;
   let auth: string;
   let model: string;
   const extra: Record<string, string> = {};
+  const extraBody: Record<string, unknown> = {};
 
-  if (OPENROUTER_API_KEY) {
+  if (GROQ_API_KEY) {
+    endpoint = "https://api.groq.com/openai/v1/chat/completions";
+    auth = `Bearer ${GROQ_API_KEY}`;
+    // A different model from chat, so quizzes don't eat the chat model's daily quota.
+    model = STUDY_TOOLS_MODEL ?? "openai/gpt-oss-20b";
+    if (model.startsWith("openai/gpt-oss")) extraBody.reasoning_effort = "low";
+  } else if (OPENROUTER_API_KEY) {
     endpoint = "https://openrouter.ai/api/v1/chat/completions";
     auth = `Bearer ${OPENROUTER_API_KEY}`;
-    // Quizzes need clean JSON; a stronger model can be set without a code change.
-    model = Deno.env.get("STUDY_TOOLS_MODEL") ?? "meta-llama/llama-3-8b-instruct";
+    model = STUDY_TOOLS_MODEL ?? "meta-llama/llama-3-8b-instruct";
     extra["HTTP-Referer"] = "https://edugenie.ai";
     extra["X-Title"] = "EduGenie AI";
   } else if (LOVABLE_API_KEY) {
     endpoint = "https://ai.gateway.lovable.dev/v1/chat/completions";
     auth = `Bearer ${LOVABLE_API_KEY}`;
-    model = Deno.env.get("STUDY_TOOLS_MODEL") ?? "google/gemini-3-flash-preview";
+    model = STUDY_TOOLS_MODEL ?? "google/gemini-3-flash-preview";
   } else {
-    throw new Error("No AI provider configured. Set OPENROUTER_API_KEY or LOVABLE_API_KEY.");
+    throw new Error("No AI provider configured. Set GROQ_API_KEY, OPENROUTER_API_KEY or LOVABLE_API_KEY.");
   }
 
   const resp = await fetch(endpoint, {
@@ -72,6 +82,7 @@ async function callAI(system: string, user: string): Promise<string> {
       ],
       temperature: 0.4,
       max_tokens: 4000,
+      ...extraBody,
     }),
   });
   if (!resp.ok) {
