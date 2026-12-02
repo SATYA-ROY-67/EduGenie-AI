@@ -18,6 +18,13 @@ export default {
         sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
       },
       colors: {
+        code: {
+          DEFAULT: "hsl(var(--code-bg))",
+          header: "hsl(var(--code-header))",
+          border: "hsl(var(--code-border))",
+          foreground: "hsl(var(--code-fg))",
+          muted: "hsl(var(--code-muted))",
+        },
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
@@ -97,5 +104,5 @@ export default {
       },
     },
   },
-  plugins: [require("tailwindcss-animate")],
+  plugins: [require("tailwindcss-animate"), require("@tailwindcss/typography")],
 } satisfies Config;

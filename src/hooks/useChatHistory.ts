@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Message } from "@/components/ChatMessage";
 import type { ChatMode } from "@/lib/modes";
 
@@ -50,10 +50,29 @@ export const useChatHistory = () => {
     if (initial.length > 0) setActiveId(initial[0].id);
   }, []);
 
-  // Persist on change
+  // Persist on change. While an answer streams this changes many times a
+  // second, so write at most every 400 ms, and always before the tab closes.
+  const latest = useRef(conversations);
+  const loaded = useRef(false);
   useEffect(() => {
-    safeWrite(conversations);
+    latest.current = conversations;
+    if (!loaded.current) {
+      loaded.current = true;
+      return; // skip the empty first render, before the saved chats load
+    }
+    const t = setTimeout(() => safeWrite(conversations), 400);
+    return () => clearTimeout(t);
   }, [conversations]);
+  useEffect(() => {
+    const flush = () => {
+      if (loaded.current) safeWrite(latest.current);
+    };
+    window.addEventListener("pagehide", flush);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      flush();
+    };
+  }, []);
 
   const active = conversations.find((c) => c.id === activeId) ?? null;
 
@@ -120,6 +139,13 @@ export const useChatHistory = () => {
     [updateActive],
   );
 
+  const renameChat = useCallback((id: string, title: string) => {
+    const clean = title.trim().replace(/\s+/g, " ").slice(0, 80);
+    if (!clean) return;
+    // Rename in place: renaming should not move a chat to the top.
+    setConversations((prev) => prev.map((c) => (c.id === id ? { ...c, title: clean } : c)));
+  }, []);
+
   const deleteChat = useCallback(
     (id: string) => {
       setConversations((prev) => {
@@ -148,6 +174,7 @@ export const useChatHistory = () => {
     setMessagesFor,
     setMode,
     deleteChat,
+    renameChat,
     clearAll,
   };
 };

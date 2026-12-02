@@ -7,6 +7,8 @@ export interface ChatPayload {
   mode: ChatMode;
   temperature: number;
   topP: number;
+  /** Regenerate / Edit: free for now, does not use a daily message. */
+  retry?: boolean;
 }
 
 export interface ChatErrorBody {
