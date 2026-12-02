@@ -16,7 +16,8 @@ export const SITE_URL: string =
 export const NATIVE_AUTH_CALLBACK = "com.edugenieai.app://auth-callback";
 
 /** Contact email shown on the privacy and delete-account pages (optional). */
-export const SUPPORT_EMAIL: string = (import.meta.env.VITE_SUPPORT_EMAIL as string | undefined) ?? "";
+export const SUPPORT_EMAIL: string =
+  (import.meta.env.VITE_SUPPORT_EMAIL as string | undefined) || "satyajeetroychaudhary@gmail.com";
 
 /** Redirect URL for email confirmation links. */
 export const emailRedirectUrl = () => SITE_URL || window.location.origin;

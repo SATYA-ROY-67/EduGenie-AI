@@ -83,7 +83,7 @@ supabase functions deploy delete-account
    | `VITE_SUPABASE_PUBLISHABLE_KEY` | anon / publishable key |
    | `VITE_SUPABASE_PROJECT_ID` | `iuextuzofvwyiguzplcj` |
    | `VITE_SITE_URL` | tumhara live URL, jaise `https://edugenie-ai.vercel.app` |
-   | `VITE_SUPPORT_EMAIL` | support ke liye ek email (stores ko chahiye) |
+   | `VITE_SUPPORT_EMAIL` | `satyajeetroychaudhary@gmail.com` (optional, ye default already set hai) |
 4. **Deploy**. URL milte hi Part 1.4 me Site URL + Redirect URL update karo, phir Vercel me `VITE_SITE_URL` sahi karke **Redeploy**.
 5. Test karo: signup, email confirm, Google login, chat, quiz, plan, `/privacy`, `/terms`, `/delete-account`, aur page refresh (404 nahi aana chahiye).
 6. (Optional) Apna domain: Vercel → Settings → Domains. Domain badla to Part 1.4 aur `VITE_SITE_URL` bhi badlo.
