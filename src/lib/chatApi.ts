@@ -1,5 +1,6 @@
 import type { Message } from "@/components/ChatMessage";
 import type { ChatMode } from "@/lib/modes";
+import { supabase } from "@/integrations/supabase/client";
 
 export interface ChatPayload {
   messages: Message[];
@@ -8,10 +9,23 @@ export interface ChatPayload {
   topP: number;
 }
 
+export interface ChatErrorBody {
+  error?: string;
+  message?: string;
+  usage?: {
+    plan: string;
+    used: number;
+    limit: number;
+    remaining: number;
+    resets_at: string;
+  };
+}
+
 export interface StreamArgs {
   payload: ChatPayload;
   onDelta: (chunk: string) => void;
-  onError?: (status: number) => void;
+  /** body is the parsed JSON error from the server, when there is one. */
+  onError?: (status: number, body?: ChatErrorBody) => void;
   signal?: AbortSignal;
 }
 
@@ -22,18 +36,31 @@ export interface StreamArgs {
 export async function streamChat({ payload, onDelta, onError, signal }: StreamArgs) {
   const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat`;
 
+  // Send the signed-in user's token so the server can apply their daily limit.
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  const token = session?.access_token;
+
   const resp = await fetch(CHAT_URL, {
     method: "POST",
     signal,
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+      apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+      Authorization: `Bearer ${token ?? import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
     },
     body: JSON.stringify(payload),
   });
 
   if (!resp.ok || !resp.body) {
-    onError?.(resp.status);
+    let body: ChatErrorBody | undefined;
+    try {
+      body = await resp.json();
+    } catch {
+      /* not JSON */
+    }
+    onError?.(resp.status, body);
     return;
   }
 

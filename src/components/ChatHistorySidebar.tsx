@@ -1,4 +1,5 @@
 import { motion, AnimatePresence } from "framer-motion";
+import type { ReactNode } from "react";
 import { Plus, Trash2, MessageSquare, Sparkles, X } from "lucide-react";
 import type { Conversation } from "@/hooks/useChatHistory";
 import { getMode } from "@/lib/modes";
@@ -12,6 +13,8 @@ interface ChatHistorySidebarProps {
   onClearAll: () => void;
   open: boolean;
   onClose: () => void;
+  /** Optional content at the top of the footer (e.g. the signed-in account). */
+  footerSlot?: ReactNode;
 }
 
 const ChatHistorySidebar = ({
@@ -23,6 +26,7 @@ const ChatHistorySidebar = ({
   onClearAll,
   open,
   onClose,
+  footerSlot,
 }: ChatHistorySidebarProps) => {
   const content = (
     <div className="flex h-full w-72 flex-col border-r bg-sidebar/80 backdrop-blur-xl">
@@ -114,6 +118,7 @@ const ChatHistorySidebar = ({
 
       {/* Footer */}
       <div className="border-t p-3">
+        {footerSlot}
         <button
           onClick={onClearAll}
           disabled={conversations.length === 0}

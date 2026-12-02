@@ -1,9 +1,33 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
+  "Access-Control-Expose-Headers": "x-usage-used, x-usage-limit, x-usage-plan, x-usage-resets-at",
 };
+
+const json = (body: unknown, status: number, extra: Record<string, string> = {}) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json", ...extra },
+  });
+
+interface UsageSnapshot {
+  allowed: boolean;
+  plan: string;
+  used: number;
+  limit: number;
+  remaining: number;
+  resets_at: string;
+}
+
+const usageHeaders = (u: UsageSnapshot): Record<string, string> => ({
+  "x-usage-used": String(u.used),
+  "x-usage-limit": String(u.limit),
+  "x-usage-plan": u.plan,
+  "x-usage-resets-at": u.resets_at,
+});
 
 const BASE_PROMPT = `You are EduGenie AI, a smart study assistant. Explain everything in simple Hinglish, step-by-step, with examples and structured formatting.
 
@@ -49,6 +73,34 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
+  // --- Auth: every chat request must come from a signed-in user. ---------
+  const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
+  const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!SUPABASE_URL || !SERVICE_ROLE_KEY) {
+    console.error("Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY");
+    return json({ error: "Server not configured" }, 500);
+  }
+  const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+
+  const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+  const { data: userData, error: userError } = token
+    ? await admin.auth.getUser(token)
+    : { data: { user: null }, error: null };
+  const user = userData?.user;
+  if (userError || !user) {
+    return json({ error: "login_required", message: "Please log in to chat." }, 401);
+  }
+
+  let creditConsumed = false;
+  const refund = async () => {
+    if (!creditConsumed) return;
+    creditConsumed = false;
+    const { error } = await admin.rpc("refund_message_credit", { p_user_id: user.id });
+    if (error) console.error("refund_message_credit failed:", error);
+  };
+
   try {
     const {
       messages,
@@ -63,6 +115,28 @@ serve(async (req) => {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
+
+    // --- Daily limit: atomically count this message, server-side. -------
+    const { data: usage, error: usageError } = await admin.rpc("consume_message_credit", {
+      p_user_id: user.id,
+    });
+    if (usageError || !usage) {
+      console.error("consume_message_credit failed:", usageError);
+      return json({ error: "Could not check your daily limit. Please try again." }, 500);
+    }
+    const snapshot = usage as UsageSnapshot;
+    if (!snapshot.allowed) {
+      return json(
+        {
+          error: "daily_limit_reached",
+          message: "You have used all your free messages for today.",
+          usage: snapshot,
+        },
+        429,
+        usageHeaders(snapshot),
+      );
+    }
+    creditConsumed = true;
 
     const modeInstruction = MODE_PROMPTS[mode] ?? MODE_PROMPTS.chat;
     const systemPrompt = `${BASE_PROMPT}\n\n${modeInstruction}`;
@@ -87,6 +161,7 @@ serve(async (req) => {
       authHeader = `Bearer ${LOVABLE_API_KEY}`;
       model = "google/gemini-3-flash-preview";
     } else {
+      await refund();
       return new Response(
         JSON.stringify({
           error: "No AI provider configured. Set OPENROUTER_API_KEY or LOVABLE_API_KEY.",
@@ -115,6 +190,8 @@ serve(async (req) => {
     });
 
     if (!response.ok) {
+      // The AI call failed, so this message should not count against the user.
+      await refund();
       if (response.status === 429) {
         return new Response(JSON.stringify({ error: "Rate limit exceeded" }), {
           status: 429,
@@ -136,10 +213,15 @@ serve(async (req) => {
     }
 
     return new Response(response.body, {
-      headers: { ...corsHeaders, "Content-Type": "text/event-stream" },
+      headers: {
+        ...corsHeaders,
+        ...usageHeaders(snapshot),
+        "Content-Type": "text/event-stream",
+      },
     });
   } catch (e) {
     console.error("chat error:", e);
+    await refund();
     return new Response(JSON.stringify({ error: e instanceof Error ? e.message : "Unknown error" }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
