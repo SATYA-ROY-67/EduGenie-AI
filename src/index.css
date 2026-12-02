@@ -219,3 +219,224 @@
   .edu-prose.is-streaming > :is(p, h1, h2, h3, h4):last-child::after,
 .edu-prose.is-streaming > :is(ul, ol):last-child > li:last-child::after { animation: none; }
 }
+
+/* ---------- Depth & 3D layer ----------
+   Everything here is CSS transforms/opacity only (no animated blur), so it
+   stays smooth on low-end phones. Motion turns off with reduced-motion. */
+
+/* Gradient buttons get a glossy top edge and a soft drop, like a raised key. */
+.gradient-primary {
+  box-shadow:
+    inset 0 1px 0 hsl(0 0% 100% / 0.28),
+    inset 0 -1px 0 hsl(260 60% 25% / 0.25),
+    0 6px 16px -6px hsl(var(--primary) / 0.55);
+}
+
+/* Raised glass surface: hairline highlight on top, layered shadow below. */
+.depth-card {
+  background: linear-gradient(180deg, hsl(var(--popover) / 0.92), hsl(var(--popover) / 0.78));
+  border: 1px solid hsl(var(--border) / 0.8);
+  box-shadow:
+    inset 0 1px 0 hsl(0 0% 100% / 0.6),
+    0 1px 2px hsl(230 30% 10% / 0.06),
+    0 12px 32px -12px hsl(250 60% 30% / 0.22);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.dark .depth-card {
+  box-shadow:
+    inset 0 1px 0 hsl(0 0% 100% / 0.06),
+    0 1px 2px hsl(0 0% 0% / 0.4),
+    0 16px 40px -14px hsl(0 0% 0% / 0.7);
+}
+
+/* Focus ring that glows with the brand gradient (chat input). */
+.glow-ring {
+  position: relative;
+  isolation: isolate;
+}
+.glow-ring::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(120deg, hsl(250 75% 58%), hsl(280 70% 55%), hsl(170 70% 42%), hsl(250 75% 58%));
+  background-size: 300% 100%;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+.glow-ring:focus-within::before { opacity: 1; }
+
+/* Aurora background: three soft colour fields drifting slowly, plus a dotted grid fading out. */
+.aurora {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.aurora__blob {
+  position: absolute;
+  border-radius: 9999px;
+  will-change: transform;
+  opacity: 0.55;
+}
+.dark .aurora__blob { opacity: 0.4; }
+.aurora__blob--a {
+  top: -30%; left: 10%; width: 70vmax; height: 70vmax;
+  background: radial-gradient(closest-side, hsl(250 75% 58% / 0.16), transparent 70%);
+}
+.aurora__blob--b {
+  bottom: -35%; right: -15%; width: 60vmax; height: 60vmax;
+  background: radial-gradient(closest-side, hsl(170 70% 42% / 0.13), transparent 70%);
+}
+.aurora__blob--c {
+  top: 20%; left: -25%; width: 50vmax; height: 50vmax;
+  background: radial-gradient(closest-side, hsl(285 70% 58% / 0.12), transparent 70%);
+}
+.aurora__grid {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(hsl(var(--foreground) / 0.07) 1px, transparent 1px);
+  background-size: 22px 22px;
+  -webkit-mask-image: radial-gradient(ellipse 70% 55% at 50% 0%, #000 30%, transparent 75%);
+  mask-image: radial-gradient(ellipse 70% 55% at 50% 0%, #000 30%, transparent 75%);
+}
+
+/* The genie orb on the welcome screen: a lit sphere with two tilted orbit rings. */
+.orb-scene {
+  perspective: 700px;
+  width: 9rem;
+  height: 9rem;
+  position: relative;
+}
+.orb {
+  position: absolute;
+  inset: 1.25rem;
+  border-radius: 9999px;
+  background:
+    radial-gradient(circle at 32% 28%, hsl(0 0% 100% / 0.85), hsl(0 0% 100% / 0) 22%),
+    radial-gradient(circle at 70% 80%, hsl(170 70% 50% / 0.55), transparent 45%),
+    radial-gradient(circle at 50% 50%, hsl(262 80% 62%), hsl(250 75% 45%) 70%, hsl(250 70% 30%));
+  box-shadow:
+    inset -10px -14px 24px hsl(250 70% 20% / 0.55),
+    inset 6px 8px 18px hsl(0 0% 100% / 0.18),
+    0 22px 50px -12px hsl(250 75% 50% / 0.6),
+    0 0 70px -10px hsl(280 70% 60% / 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.orb-shadow {
+  position: absolute;
+  left: 22%; right: 22%; bottom: -0.6rem;
+  height: 0.9rem;
+  border-radius: 9999px;
+  background: radial-gradient(closest-side, hsl(250 60% 25% / 0.35), transparent);
+}
+.orb-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 1.5px solid hsl(var(--primary) / 0.45);
+  transform-style: preserve-3d;
+  transform: rotateX(72deg) rotateZ(0deg);
+}
+.orb-ring::after {
+  content: "";
+  position: absolute;
+  top: -4px; left: 50%;
+  width: 8px; height: 8px;
+  border-radius: 9999px;
+  background: hsl(170 70% 50%);
+  box-shadow: 0 0 12px hsl(170 70% 50%);
+}
+.orb-ring--b {
+  inset: 0.6rem;
+  border-color: hsl(280 70% 60% / 0.4);
+  transform: rotateX(72deg) rotateY(-28deg) rotateZ(0deg);
+}
+.orb-ring--b::after { background: hsl(280 80% 70%); box-shadow: 0 0 12px hsl(280 80% 70%); }
+
+/* Sparkle dots floating up around the orb. */
+.orb-spark {
+  position: absolute;
+  width: 4px; height: 4px;
+  border-radius: 9999px;
+  background: hsl(var(--primary));
+  opacity: 0;
+}
+
+/* Gradient border that lights up on hover (suggestion cards). */
+.edge-glow {
+  position: relative;
+}
+.edge-glow::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(135deg, hsl(250 75% 58% / 0.9), hsl(280 70% 55% / 0.5), hsl(170 70% 42% / 0.8));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+}
+.edge-glow:hover::after, .edge-glow:focus-visible::after { opacity: 1; }
+
+/* Shine sweep across the brand title. */
+.shine-text {
+  background: linear-gradient(110deg, hsl(250 75% 58%) 0%, hsl(280 70% 58%) 35%, hsl(170 70% 45%) 50%, hsl(280 70% 58%) 65%, hsl(250 75% 58%) 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.dark .shine-text {
+  background-image: linear-gradient(110deg, hsl(252 85% 72%) 0%, hsl(285 80% 72%) 35%, hsl(170 70% 55%) 50%, hsl(285 80% 72%) 65%, hsl(252 85% 72%) 100%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .aurora__blob--a { animation: aurora-a 22s ease-in-out infinite alternate; }
+  .aurora__blob--b { animation: aurora-b 26s ease-in-out infinite alternate; }
+  .aurora__blob--c { animation: aurora-c 30s ease-in-out infinite alternate; }
+  .orb { animation: orb-float 6s ease-in-out infinite; }
+  .orb-shadow { animation: orb-shadow 6s ease-in-out infinite; }
+  .orb-ring { animation: orb-spin 9s linear infinite; }
+  .orb-ring--b { animation: orb-spin-b 13s linear infinite reverse; }
+  .orb-spark { animation: spark 4.5s ease-in-out infinite; }
+  .glow-ring:focus-within::before { animation: glow-slide 4s linear infinite; }
+  .shine-text { animation: shine 6s ease-in-out infinite; }
+}
+
+@keyframes aurora-a { to { transform: translate3d(12%, 10%, 0) scale(1.15); } }
+@keyframes aurora-b { to { transform: translate3d(-14%, -8%, 0) scale(1.1); } }
+@keyframes aurora-c { to { transform: translate3d(10%, -12%, 0) scale(0.9); } }
+@keyframes orb-float { 50% { transform: translate3d(0, -8px, 0); } }
+@keyframes orb-shadow { 50% { transform: scaleX(0.82); opacity: 0.7; } }
+@keyframes orb-spin { to { transform: rotateX(72deg) rotateZ(360deg); } }
+@keyframes orb-spin-b { to { transform: rotateX(72deg) rotateY(-28deg) rotateZ(360deg); } }
+@keyframes spark {
+  0% { opacity: 0; transform: translate3d(0, 0, 0) scale(0.6); }
+  25% { opacity: 0.9; }
+  100% { opacity: 0; transform: translate3d(0, -42px, 0) scale(1.1); }
+}
+@keyframes glow-slide { to { background-position: 300% 0; } }
+@keyframes shine { 0%, 100% { background-position: 0% 0; } 50% { background-position: 100% 0; } }
+
+/* Small lit sphere used for the AI avatar and the brand mark. */
+.mini-orb {
+  background:
+    radial-gradient(circle at 30% 25%, hsl(0 0% 100% / 0.7), hsl(0 0% 100% / 0) 30%),
+    radial-gradient(circle at 50% 50%, hsl(262 80% 62%), hsl(250 75% 45%) 75%);
+  box-shadow:
+    inset -3px -4px 8px hsl(250 70% 20% / 0.5),
+    0 6px 14px -6px hsl(250 75% 50% / 0.7);
+}

@@ -10,6 +10,8 @@ export function useStickToBottom(
   ref: RefObject<HTMLElement>,
   content: unknown,
   resetKey: unknown,
+  /** Off on the welcome screen, which should start at the top. */
+  enabled = true,
 ) {
   const [atBottom, setAtBottom] = useState(true);
   const stick = useRef(true);
@@ -39,13 +41,14 @@ export function useStickToBottom(
   // New content: follow it only if the reader is already at the bottom.
   useLayoutEffect(() => {
     const el = ref.current;
-    if (el && stick.current) el.scrollTop = el.scrollHeight;
-  }, [ref, content]);
+    if (el && enabled && stick.current) el.scrollTop = el.scrollHeight;
+  }, [ref, content, enabled]);
 
   // Opening another chat starts at its latest message.
   useLayoutEffect(() => {
-    scrollToBottom();
-  }, [resetKey, scrollToBottom]);
+    if (enabled) scrollToBottom();
+    else ref.current?.scrollTo({ top: 0 });
+  }, [resetKey, enabled, ref, scrollToBottom]);
 
   return { atBottom, scrollToBottom };
 }

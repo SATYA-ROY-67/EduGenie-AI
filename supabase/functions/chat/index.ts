@@ -107,6 +107,7 @@ serve(async (req) => {
       mode = "chat",
       temperature = 0.5,
       topP = 0.9,
+      retry = false,
     } = await req.json();
 
     if (!Array.isArray(messages)) {
@@ -117,6 +118,10 @@ serve(async (req) => {
     }
 
     // --- Daily limit: atomically count this message, server-side. -------
+    // Regenerate / Edit (retry) are free for now. We still consume to read the
+    // user's usage, then refund at once, so a retry never changes the count.
+    // Set FREE_RETRIES=false in the function's secrets to make them count.
+    const freeRetry = retry === true && Deno.env.get("FREE_RETRIES") !== "false";
     const { data: usage, error: usageError } = await admin.rpc("consume_message_credit", {
       p_user_id: user.id,
     });
@@ -124,7 +129,12 @@ serve(async (req) => {
       console.error("consume_message_credit failed:", usageError);
       return json({ error: "Could not check your daily limit. Please try again." }, 500);
     }
-    const snapshot = usage as UsageSnapshot;
+    let snapshot = usage as UsageSnapshot;
+    if (freeRetry && snapshot.allowed) {
+      creditConsumed = true;
+      await refund();
+      snapshot = { ...snapshot, used: Math.max(0, snapshot.used - 1), remaining: snapshot.remaining + 1 };
+    }
     if (!snapshot.allowed) {
       return json(
         {
@@ -136,7 +146,7 @@ serve(async (req) => {
         usageHeaders(snapshot),
       );
     }
-    creditConsumed = true;
+    if (!freeRetry) creditConsumed = true;
 
     const modeInstruction = MODE_PROMPTS[mode] ?? MODE_PROMPTS.chat;
     const systemPrompt = `${BASE_PROMPT}\n\n${modeInstruction}`;

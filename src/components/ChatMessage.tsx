@@ -86,7 +86,7 @@ const ChatMessage = ({ message, isStreaming, onRegenerate, onEdit, busy }: ChatM
           className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl shadow-sm ${
             isUser
               ? "gradient-primary text-primary-foreground"
-              : "bg-secondary text-secondary-foreground"
+              : "mini-orb rounded-full text-white"
           }`}
         >
           {isUser ? <User className="h-4 w-4" /> : <Wand2 className="h-4 w-4" />}

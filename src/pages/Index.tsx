@@ -16,6 +16,7 @@ import LimitReachedDialog from "@/components/usage/LimitReachedDialog";
 import AccountFooter from "@/components/auth/AccountFooter";
 import { useNavigate } from "react-router-dom";
 import ThemeToggle from "@/components/chat/ThemeToggle";
+import AuroraBackground from "@/components/fx/AuroraBackground";
 import { useStickToBottom } from "@/hooks/useStickToBottom";
 
 const DEFAULT_CONFIG: ModelConfig = { temperature: 0.5, topP: 0.9 };
@@ -36,7 +37,12 @@ const Index = () => {
   const modeMeta = useMemo(() => getMode(mode), [mode]);
 
   // Follow the answer while it streams, unless the student scrolls up to read.
-  const { atBottom, scrollToBottom } = useStickToBottom(scrollRef, messages, history.activeId);
+  const { atBottom, scrollToBottom } = useStickToBottom(
+    scrollRef,
+    messages,
+    history.activeId,
+    messages.length > 0,
+  );
 
   // Stop any answer still streaming when leaving the page.
   useEffect(() => () => abortRef.current?.abort(), []);
@@ -99,6 +105,7 @@ const Index = () => {
             mode: useMode,
             temperature: config.temperature,
             topP: config.topP,
+            retry: baseOverride !== undefined,
           },
           onDelta: (chunk) => {
             assistantContent += chunk;
@@ -204,11 +211,8 @@ const Index = () => {
       <LimitReachedDialog open={limitDialogOpen} onOpenChange={setLimitDialogOpen} usage={usage} />
 
       <div className="relative flex h-full min-w-0 flex-1 flex-col">
-        {/* Background glow */}
-        <div className="pointer-events-none absolute inset-0 overflow-hidden">
-          <div className="absolute -top-32 left-1/2 h-[600px] w-[800px] -translate-x-1/2 rounded-full bg-primary/[0.04] blur-3xl" />
-          <div className="absolute bottom-0 right-0 h-[400px] w-[400px] rounded-full bg-accent/[0.04] blur-3xl" />
-        </div>
+        {/* Background: drifting aurora + dot grid */}
+        <AuroraBackground />
 
         {/* Header */}
         <header className="relative z-10 flex items-center justify-between border-b bg-background/70 px-3 py-3 backdrop-blur-xl sm:px-5">
@@ -221,7 +225,7 @@ const Index = () => {
               <Menu className="h-4 w-4" />
             </button>
             <div className="flex items-center gap-2.5 lg:hidden">
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl gradient-primary shadow-sm">
+              <div className="mini-orb flex h-8 w-8 items-center justify-center rounded-full">
                 <Wand2 className="h-4 w-4 text-primary-foreground" />
               </div>
               <h1 className="font-display text-sm font-bold leading-none text-foreground whitespace-nowrap">

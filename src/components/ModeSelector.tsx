@@ -10,7 +10,7 @@ interface ModeSelectorProps {
 const ModeSelector = ({ value, onChange, compact }: ModeSelectorProps) => {
   return (
     <div
-      className={`flex w-full flex-wrap items-center gap-1.5 rounded-2xl border bg-popover/60 p-1.5 backdrop-blur ${
+      className={`flex w-full flex-wrap items-center gap-1.5 rounded-2xl depth-card p-1.5 ${
         compact ? "" : "shadow-sm"
       }`}
       role="tablist"

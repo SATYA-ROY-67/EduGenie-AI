@@ -55,17 +55,16 @@ const ChatInput = ({ onSend, disabled, placeholder, isStreaming, onStop }: ChatI
   };
 
   return (
-    <div className="border-t bg-background/80 backdrop-blur-xl px-4 py-4">
+    <div className="bg-gradient-to-t from-background via-background/90 to-background/0 px-4 pb-4 pt-6">
       <div className="mx-auto max-w-3xl">
         <motion.div
-          animate={{
-            boxShadow: focused
-              ? "0 0 0 2px hsl(var(--primary) / 0.2), 0 8px 32px -8px hsl(var(--primary) / 0.15)"
-              : "0 1px 3px 0 rgb(0 0 0 / 0.05)",
-          }}
-          transition={{ duration: 0.2 }}
-          className={`flex items-end gap-2 rounded-2xl border bg-popover p-2 transition-colors ${
-            focused ? "border-primary/30" : ""
+          initial={false}
+          animate={{ y: focused ? -2 : 0 }}
+          transition={{ type: "spring", stiffness: 400, damping: 30 }}
+          className={`glow-ring depth-card flex items-end gap-2 rounded-2xl p-2 transition-[box-shadow,border-color] duration-300 ${
+            focused
+              ? "border-transparent !shadow-[0_0_0_4px_hsl(var(--primary)/0.10),0_20px_44px_-16px_hsl(var(--primary)/0.5)]"
+              : ""
           }`}
         >
           <textarea
