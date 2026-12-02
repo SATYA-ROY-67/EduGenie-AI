@@ -3,9 +3,9 @@
 // POST { action: "generate_quiz", subject, topic?, difficulty? }
 // POST { action: "generate_plan", subject, examDate?, hoursPerDay?, level?, goal? }
 //
-// Each AI generation counts as 1 daily message credit (same counter as chat),
-// and is refunded if the AI call fails. Reopening today's unfinished quiz for
-// the same subject is free.
+// Free at launch: generations don't use daily chat messages, only a fair-use
+// cap (STUDY_TOOLS_DAILY_CAP, default 15 per day each for quizzes and plans).
+// Set STUDY_TOOLS_USE_CREDITS=true later to charge 1 message credit each.
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
@@ -233,21 +233,50 @@ serve(async (req) => {
     }
   }
 
-  // --- 1 daily credit per AI generation ---------------------------------
-  const { data: usage, error: usageError } = await admin.rpc("consume_message_credit", {
-    p_user_id: user.id,
-  });
-  if (usageError || !usage) {
-    console.error("consume_message_credit failed:", usageError);
-    return json({ error: "Could not check your daily limit. Please try again." }, 500);
-  }
-  if (!(usage as { allowed: boolean }).allowed) {
+  // --- Cost control ------------------------------------------------------
+  // Launch phase: quizzes and plans are FREE (they don't use daily messages).
+  // A fair-use cap still stops one account from burning AI credits.
+  // To make them paid later, set the secret STUDY_TOOLS_USE_CREDITS=true and
+  // each generation will use 1 daily message credit (refunded on failure).
+  const useCredits = Deno.env.get("STUDY_TOOLS_USE_CREDITS") === "true";
+  const fairUseCap = Math.max(Number(Deno.env.get("STUDY_TOOLS_DAILY_CAP")) || 15, 1);
+
+  const sinceIST = new Date(`${todayIST()}T00:00:00+05:30`).toISOString();
+  const table = action === "generate_quiz" ? "quiz_attempts" : "study_plans";
+  const { count: madeToday } = await admin
+    .from(table)
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", user.id)
+    .gte("created_at", sinceIST);
+  if ((madeToday ?? 0) >= fairUseCap) {
     return json(
-      { error: "daily_limit_reached", message: "You have used all your free messages for today.", usage },
+      {
+        error: "fair_use_limit",
+        message: `Aaj ke liye ${fairUseCap} ${action === "generate_quiz" ? "quiz" : "plans"} ho gaye. Kal phir milte hain! 🙂`,
+      },
       429,
     );
   }
+
+  let usage: unknown = null;
+  if (useCredits) {
+    const { data, error: usageError } = await admin.rpc("consume_message_credit", {
+      p_user_id: user.id,
+    });
+    if (usageError || !data) {
+      console.error("consume_message_credit failed:", usageError);
+      return json({ error: "Could not check your daily limit. Please try again." }, 500);
+    }
+    if (!(data as { allowed: boolean }).allowed) {
+      return json(
+        { error: "daily_limit_reached", message: "You have used all your free messages for today.", usage: data },
+        429,
+      );
+    }
+    usage = data;
+  }
   const refund = async () => {
+    if (!useCredits) return;
     const { error } = await admin.rpc("refund_message_credit", { p_user_id: user.id });
     if (error) console.error("refund_message_credit failed:", error);
   };

@@ -237,7 +237,6 @@ const StudyPlan = () => {
                 )}
               </button>
             </div>
-            <p className="text-center text-[11px] text-muted-foreground">Naya plan banane mein 1 daily message lagta hai.</p>
           </section>
         )}
 

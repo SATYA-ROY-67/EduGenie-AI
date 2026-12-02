@@ -106,7 +106,7 @@ const Quiz = () => {
         topic: topic.trim() || undefined,
         difficulty,
       });
-      if (reused) toast.info("Aaj ka adhoora quiz wapas khol diya (koi credit nahi laga).");
+      if (reused) toast.info("Aaj ka adhoora quiz wapas khol diya.");
       startPlay(quiz);
     } catch (e) {
       if (e instanceof StudyToolsError) {
@@ -258,9 +258,6 @@ const Quiz = () => {
                 </>
               )}
             </button>
-            <p className="text-center text-[11px] text-muted-foreground">
-              Naya quiz banane mein 1 daily message lagta hai.
-            </p>
           </section>
 
           {/* History */}
