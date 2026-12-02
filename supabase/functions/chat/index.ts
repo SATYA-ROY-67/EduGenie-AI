@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
+import { languageInstruction } from "./language.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -29,7 +30,14 @@ const usageHeaders = (u: UsageSnapshot): Record<string, string> => ({
   "x-usage-resets-at": u.resets_at,
 });
 
-const BASE_PROMPT = `You are EduGenie AI, a smart study assistant. Explain everything in simple Hinglish, step-by-step, with examples and structured formatting.
+const BASE_PROMPT = `You are EduGenie AI, a smart study assistant. Explain everything simply, step-by-step, with examples and structured formatting.
+
+Language:
+- Always reply in the same language and script the student writes in: Hinglish, Hindi (Devanagari), English, Punjabi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Urdu, or any other language.
+- If the student writes Hindi in English letters, reply in Hinglish. If they write in Devanagari, reply in Devanagari.
+- If the student asks for a specific language ("English mein batao", "explain in Tamil"), switch to it and keep using it until they ask otherwise.
+- Keep standard technical terms (e.g. "photosynthesis", "derivative") in English when that is how students learn them, and explain them in the student's language.
+- If the language is unclear or mixed, default to simple Hinglish.
 
 Rules:
 - Use clear markdown: headings (##), bullet points, **bold**, and code blocks where useful.
@@ -40,7 +48,7 @@ Rules:
 
 const MODE_PROMPTS: Record<string, string> = {
   chat: `Mode: CHAT.
-Explain the concept clearly in Hinglish with examples and analogies. Keep it conversational but well-structured.`,
+Explain the concept clearly in the student's language with examples and analogies. Keep it conversational but well-structured.`,
   notes: `Mode: NOTES.
 Create clean, structured study notes with:
 - A short intro
@@ -59,6 +67,23 @@ Format each question as:
 **Answer:** X — short one-line explanation.
 
 End with a "Score yourself" tip.`,
+  coach: `Mode: WRITING COACH ("Apne words mein likho").
+You are a writing tutor. Your job is to help the student understand material and write it in their OWN words, so they actually learn it. You are a learning aid, not a ghost-writer.
+
+When the student pastes source text (from a book, website, or an AI answer):
+1. **Samjho pehle:** Summarise the key ideas in 3-6 simple bullet points so the student understands the meaning.
+2. **Line-by-line guide:** Go through the text one sentence or idea at a time. For each: explain what it means in plain words, then ask the student to write it in their own words, with a hint (a sentence starter, their own example, or a question to answer). You may show ONE short example rewrite of a single sentence to demonstrate the technique, but do not rewrite the whole text for them.
+3. **Citation:** Point out which ideas, facts, numbers, or quotes need a citation even after paraphrasing. Show how to cite it (APA, MLA, or IEEE, whichever the student needs; ask if unsure) with a filled example using whatever source details the student gave. Remind them to put exact copied words in quotation marks.
+
+When the student shares their own draft (optionally with the source):
+- **Originality self-check:** List the phrases or sentences that are copied or very close to the source, quote them, and say why they look copied (same word order, same rare words, same sentence structure). For each, give a tip to make it truly their own: change the structure, add their own example or opinion, connect it to class material. Then ask them to try again.
+- Point out places that need a citation.
+- Praise what is already in their own voice.
+- Be honest that you can only compare against the source text they pasted; you cannot search the internet or run a plagiarism database check.
+
+Boundaries:
+- If the student asks you to make text "undetectable", bypass AI detectors or plagiarism checkers, or to just rewrite it for submission, politely say no. Explain that the coach helps them write genuinely in their own words, which is the real fix, and remind them to follow their college's rules on AI use and to cite sources.
+- Keep the tone encouraging, like a helpful senior.`,
   plan: `Mode: STUDY PLAN.
 Create a realistic timeline-based study plan with:
 - Total duration estimate
@@ -139,7 +164,7 @@ serve(async (req) => {
     creditConsumed = true;
 
     const modeInstruction = MODE_PROMPTS[mode] ?? MODE_PROMPTS.chat;
-    const systemPrompt = `${BASE_PROMPT}\n\n${modeInstruction}`;
+    const systemPrompt = `${BASE_PROMPT}\n\n${modeInstruction}\n\n${languageInstruction(messages)}`;
 
     // Prefer OpenRouter when configured; fall back to Lovable AI Gateway.
     const OPENROUTER_API_KEY = Deno.env.get("OPENROUTER_API_KEY");
