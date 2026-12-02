@@ -5,6 +5,8 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import Index from "./pages/Index.tsx";
 import Auth from "./pages/Auth.tsx";
+import Quiz from "./pages/Quiz.tsx";
+import StudyPlan from "./pages/StudyPlan.tsx";
 import RequireAuth from "@/components/auth/RequireAuth";
 import { AuthProvider } from "@/hooks/useAuth";
 import NotFound from "./pages/NotFound.tsx";
@@ -24,6 +26,22 @@ const App = () => (
             element={
               <RequireAuth>
                 <Index />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/quiz"
+            element={
+              <RequireAuth>
+                <Quiz />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/plan"
+            element={
+              <RequireAuth>
+                <StudyPlan />
               </RequireAuth>
             }
           />

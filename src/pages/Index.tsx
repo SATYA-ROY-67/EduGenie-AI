@@ -14,6 +14,7 @@ import { useUsage, formatResetTime } from "@/hooks/useUsage";
 import UsageBadge from "@/components/usage/UsageBadge";
 import LimitReachedDialog from "@/components/usage/LimitReachedDialog";
 import AccountFooter from "@/components/auth/AccountFooter";
+import StudyToolsNav from "@/components/study/StudyToolsNav";
 import { useNavigate } from "react-router-dom";
 
 const DEFAULT_CONFIG: ModelConfig = { temperature: 0.5, topP: 0.9 };
@@ -147,7 +148,12 @@ const Index = () => {
         onClearAll={history.clearAll}
         open={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
-        footerSlot={<AccountFooter plan={usage?.plan} />}
+        footerSlot={
+          <>
+            <StudyToolsNav />
+            <AccountFooter plan={usage?.plan} />
+          </>
+        }
       />
       <LimitReachedDialog open={limitDialogOpen} onOpenChange={setLimitDialogOpen} usage={usage} />
 
