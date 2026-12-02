@@ -31,29 +31,26 @@ const Index = () => {
     }
   }, [messages]);
 
-  const ensureActive = useCallback(
-    (m: ChatMode) => {
-      if (!history.active) {
-        history.newChat(m);
-      }
-    },
-    [history],
-  );
-
   const sendMessage = useCallback(
     async (input: string, overrideMode?: ChatMode) => {
       const useMode: ChatMode = overrideMode ?? mode;
-      // Create conversation if none active
+      // Create conversation if none active. Keep its id so every write below
+      // targets this chat, even before React re-renders with the new activeId.
+      let chatId: string;
       if (!history.active) {
-        history.newChat(useMode);
-      } else if (overrideMode && overrideMode !== mode) {
-        history.setMode(overrideMode);
+        chatId = history.newChat(useMode).id;
+      } else {
+        chatId = history.active.id;
+        if (overrideMode && overrideMode !== mode) {
+          history.setMode(overrideMode);
+        }
       }
+      const setMessages = (msgs: Message[]) => history.setMessagesFor(chatId, msgs);
 
       const baseMessages: Message[] = history.active?.messages ?? [];
       const userMsg: Message = { role: "user", content: input };
       const optimistic = [...baseMessages, userMsg, { role: "assistant" as const, content: "" }];
-      history.setMessages(optimistic);
+      setMessages(optimistic);
       setIsLoading(true);
 
       let assistantContent = "";
@@ -67,7 +64,7 @@ const Index = () => {
           },
           onDelta: (chunk) => {
             assistantContent += chunk;
-            history.setMessages([
+            setMessages([
               ...baseMessages,
               userMsg,
               { role: "assistant", content: assistantContent },
@@ -79,7 +76,7 @@ const Index = () => {
             else toast.error("Something went wrong. Please try again.");
             // Roll back assistant placeholder if nothing streamed
             if (!assistantContent) {
-              history.setMessages([...baseMessages, userMsg]);
+              setMessages([...baseMessages, userMsg]);
             }
           },
         });
@@ -87,7 +84,7 @@ const Index = () => {
         console.error(e);
         if (!assistantContent) {
           toast.error("Network error. Please check your connection.");
-          history.setMessages([...baseMessages, userMsg]);
+          setMessages([...baseMessages, userMsg]);
         }
       } finally {
         setIsLoading(false);
@@ -197,7 +194,6 @@ const Index = () => {
           {messages.length === 0 ? (
             <WelcomeScreen
               onSuggestionClick={(text, m) => {
-                ensureActive(m);
                 sendMessage(text, m);
               }}
             />
