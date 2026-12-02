@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
-import { Menu, Trash2, Wand2 } from "lucide-react";
+import { Menu, Trash2, Wand2, ArrowDown } from "lucide-react";
 import ChatMessage, { type Message } from "@/components/ChatMessage";
 import ChatInput from "@/components/ChatInput";
 import ModelConfigPanel, { type ModelConfig } from "@/components/ModelConfigPanel";
@@ -15,6 +15,8 @@ import UsageBadge from "@/components/usage/UsageBadge";
 import LimitReachedDialog from "@/components/usage/LimitReachedDialog";
 import AccountFooter from "@/components/auth/AccountFooter";
 import { useNavigate } from "react-router-dom";
+import ThemeToggle from "@/components/chat/ThemeToggle";
+import { useStickToBottom } from "@/hooks/useStickToBottom";
 
 const DEFAULT_CONFIG: ModelConfig = { temperature: 0.5, topP: 0.9 };
 
@@ -27,20 +29,24 @@ const Index = () => {
   const { usage, setUsage, refresh: refreshUsage, limitReached } = useUsage();
   const [limitDialogOpen, setLimitDialogOpen] = useState(false);
   const navigate = useNavigate();
+  const abortRef = useRef<AbortController | null>(null);
 
-  const messages: Message[] = history.active?.messages ?? [];
+  const messages: Message[] = useMemo(() => history.active?.messages ?? [], [history.active]);
   const mode: ChatMode = history.active?.mode ?? "chat";
   const modeMeta = useMemo(() => getMode(mode), [mode]);
 
-  // Auto-scroll on new messages
-  useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
-    }
-  }, [messages]);
+  // Follow the answer while it streams, unless the student scrolls up to read.
+  const { atBottom, scrollToBottom } = useStickToBottom(scrollRef, messages, history.activeId);
+
+  // Stop any answer still streaming when leaving the page.
+  useEffect(() => () => abortRef.current?.abort(), []);
 
   const sendMessage = useCallback(
-    async (input: string, overrideMode?: ChatMode) => {
+    /**
+     * baseOverride: the conversation to answer from. Used by Edit and Regenerate,
+     * which drop the later messages and ask again from an earlier point.
+     */
+    async (input: string, overrideMode?: ChatMode, baseOverride?: Message[]) => {
       // Quick client-side check for a friendly UI. The server enforces the real limit.
       if (limitReached) {
         setLimitDialogOpen(true);
@@ -60,15 +66,34 @@ const Index = () => {
       }
       const setMessages = (msgs: Message[]) => history.setMessagesFor(chatId, msgs);
 
-      const baseMessages: Message[] = history.active?.messages ?? [];
+      const baseMessages: Message[] = baseOverride ?? history.active?.messages ?? [];
       const userMsg: Message = { role: "user", content: input };
       const optimistic = [...baseMessages, userMsg, { role: "assistant" as const, content: "" }];
       setMessages(optimistic);
       setIsLoading(true);
+      scrollToBottom();
 
+      const controller = new AbortController();
+      abortRef.current = controller;
+
+      // Tokens arrive many times a second. Paint at most once per frame so long
+      // answers stay smooth on low-end phones.
       let assistantContent = "";
+      let frame: number | null = null;
+      const paint = (extra?: Partial<Message>) => {
+        if (frame !== null) {
+          cancelAnimationFrame(frame);
+          frame = null;
+        }
+        setMessages([
+          ...baseMessages,
+          userMsg,
+          { role: "assistant", content: assistantContent, ...extra },
+        ]);
+      };
       try {
         await streamChat({
+          signal: controller.signal,
           payload: {
             messages: [...baseMessages, userMsg],
             mode: useMode,
@@ -77,11 +102,7 @@ const Index = () => {
           },
           onDelta: (chunk) => {
             assistantContent += chunk;
-            setMessages([
-              ...baseMessages,
-              userMsg,
-              { role: "assistant", content: assistantContent },
-            ]);
+            if (frame === null) frame = requestAnimationFrame(() => paint());
           },
           onError: (status, body) => {
             if (status === 429 && body?.error === "daily_limit_reached") {
@@ -99,26 +120,56 @@ const Index = () => {
             }
           },
         });
+        if (assistantContent) paint();
       } catch (e) {
-        console.error(e);
-        if (!assistantContent) {
-          toast.error("Network error. Please check your connection.");
-          setMessages([...baseMessages, userMsg]);
+        if (controller.signal.aborted) {
+          // Student pressed Stop: keep what arrived so far.
+          if (assistantContent) paint({ stopped: true });
+          else setMessages([...baseMessages, userMsg]);
+        } else {
+          console.error(e);
+          if (assistantContent) paint();
+          else {
+            toast.error("Network error. Please check your connection.");
+            setMessages([...baseMessages, userMsg]);
+          }
         }
       } finally {
+        if (frame !== null) cancelAnimationFrame(frame);
+        if (abortRef.current === controller) abortRef.current = null;
         setIsLoading(false);
         refreshUsage();
       }
     },
-    [config, history, mode, limitReached, setUsage, refreshUsage, navigate],
+    [config, history, mode, limitReached, setUsage, refreshUsage, navigate, scrollToBottom],
+  );
+
+  const stopStreaming = useCallback(() => abortRef.current?.abort(), []);
+
+  /** Ask the last question again for a fresh answer. */
+  const regenerate = useCallback(() => {
+    const lastUser = messages.map((m) => m.role).lastIndexOf("user");
+    if (lastUser === -1 || isLoading) return;
+    sendMessage(messages[lastUser].content, undefined, messages.slice(0, lastUser));
+  }, [messages, isLoading, sendMessage]);
+
+  /** Change an earlier question and ask again from there. */
+  const editAndResend = useCallback(
+    (index: number, text: string) => {
+      if (isLoading) return;
+      sendMessage(text, undefined, messages.slice(0, index));
+    },
+    [messages, isLoading, sendMessage],
   );
 
   const handleNewChat = () => {
+    abortRef.current?.abort();
     history.newChat(mode);
     setSidebarOpen(false);
   };
 
   const handleSelect = (id: string) => {
+    if (id !== history.activeId) abortRef.current?.abort();
     history.setActiveId(id);
     setSidebarOpen(false);
   };
@@ -144,6 +195,7 @@ const Index = () => {
         onSelect={handleSelect}
         onNew={handleNewChat}
         onDelete={history.deleteChat}
+        onRename={history.renameChat}
         onClearAll={history.clearAll}
         open={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
@@ -172,7 +224,7 @@ const Index = () => {
               <div className="flex h-8 w-8 items-center justify-center rounded-xl gradient-primary shadow-sm">
                 <Wand2 className="h-4 w-4 text-primary-foreground" />
               </div>
-              <h1 className="font-display text-sm font-bold leading-none text-foreground">
+              <h1 className="font-display text-sm font-bold leading-none text-foreground whitespace-nowrap">
                 EduGenie AI
               </h1>
             </div>
@@ -199,9 +251,10 @@ const Index = () => {
                 title="Clear messages in this chat"
               >
                 <Trash2 className="h-3 w-3" />
-                Clear
+                <span className="hidden sm:inline">Clear</span>
               </button>
             )}
+            <ThemeToggle />
             <UsageBadge usage={usage} onClick={limitReached ? () => setLimitDialogOpen(true) : undefined} />
             <ModelConfigPanel config={config} onChange={setConfig} />
           </div>
@@ -213,7 +266,7 @@ const Index = () => {
         </div>
 
         {/* Messages */}
-        <div ref={scrollRef} className="relative z-10 flex-1 overflow-y-auto scroll-smooth">
+        <div ref={scrollRef} className="edu-scroll relative z-10 flex-1 overflow-y-auto">
           {messages.length === 0 ? (
             <WelcomeScreen
               onSuggestionClick={(text, m) => {
@@ -222,15 +275,19 @@ const Index = () => {
             />
           ) : (
             <div>
-              {messages.map((msg, i) => (
-                <ChatMessage
-                  key={i}
-                  message={msg}
-                  isStreaming={
-                    isLoading && i === messages.length - 1 && msg.role === "assistant"
-                  }
-                />
-              ))}
+              {messages.map((msg, i) => {
+                const isLast = i === messages.length - 1;
+                return (
+                  <ChatMessage
+                    key={i}
+                    message={msg}
+                    busy={isLoading}
+                    isStreaming={isLoading && isLast && msg.role === "assistant"}
+                    onRegenerate={isLast && msg.role === "assistant" ? regenerate : undefined}
+                    onEdit={msg.role === "user" ? (text) => editAndResend(i, text) : undefined}
+                  />
+                );
+              })}
               <div className="h-4" />
             </div>
           )}
@@ -238,6 +295,15 @@ const Index = () => {
 
         {/* Input */}
         <div className="relative z-10">
+          {!atBottom && messages.length > 0 && (
+            <button
+              onClick={() => scrollToBottom("smooth")}
+              aria-label="Scroll to latest message"
+              className="absolute -top-12 left-1/2 flex h-9 w-9 -translate-x-1/2 items-center justify-center rounded-full border bg-popover text-muted-foreground shadow-lg transition-colors animate-in fade-in-0 zoom-in-95 hover:text-foreground"
+            >
+              <ArrowDown className="h-4 w-4" />
+            </button>
+          )}
           {limitReached && (
             <div className="mx-auto w-full max-w-3xl px-4 pt-3">
               <button
@@ -251,6 +317,8 @@ const Index = () => {
           <ChatInput
             onSend={(text) => sendMessage(text)}
             disabled={isLoading}
+            isStreaming={isLoading}
+            onStop={stopStreaming}
             placeholder={modeMeta.placeholder}
           />
         </div>

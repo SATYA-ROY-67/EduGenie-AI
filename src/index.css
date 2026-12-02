@@ -54,7 +54,65 @@
     --sidebar-border: 225 15% 90%;
     --sidebar-ring: 250 75% 58%;
 
+    /* Code blocks stay dark in both themes, like an editor. */
+    --code-bg: 230 25% 11%;
+    --code-header: 230 22% 15%;
+    --code-border: 230 18% 20%;
+    --code-fg: 225 25% 88%;
+    --code-muted: 225 12% 62%;
+
     font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  }
+
+  /* Dark theme: same violet/teal identity, deep ink background. */
+  .dark {
+    --background: 230 22% 8%;
+    --foreground: 225 25% 92%;
+
+    --card: 230 20% 11%;
+    --card-foreground: 225 25% 92%;
+
+    --popover: 230 20% 12%;
+    --popover-foreground: 225 25% 92%;
+
+    --primary: 252 85% 68%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 230 18% 17%;
+    --secondary-foreground: 225 20% 86%;
+
+    --muted: 230 16% 15%;
+    --muted-foreground: 225 12% 62%;
+
+    --accent: 170 65% 45%;
+    --accent-foreground: 0 0% 100%;
+
+    --destructive: 0 70% 58%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 230 16% 19%;
+    --input: 230 16% 19%;
+    --ring: 252 85% 68%;
+
+    --chat-user: 252 85% 68%;
+    --chat-user-foreground: 0 0% 100%;
+    --chat-ai: 230 20% 11%;
+    --chat-ai-foreground: 225 25% 92%;
+
+    --sidebar-background: 230 22% 10%;
+    --sidebar-foreground: 225 20% 86%;
+    --sidebar-primary: 252 85% 68%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 230 18% 16%;
+    --sidebar-accent-foreground: 225 25% 92%;
+    --sidebar-border: 230 16% 17%;
+    --sidebar-ring: 252 85% 68%;
+
+    --code-bg: 230 25% 6%;
+    --code-header: 230 22% 9%;
+    --code-border: 230 18% 15%;
+
+    color-scheme: dark;
   }
 }
 
@@ -83,6 +141,12 @@
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
   }
+  .dark .glass {
+    background: hsla(230, 20%, 12%, 0.7);
+  }
+  .dark .glass-border {
+    border-color: hsla(230, 16%, 22%, 0.6);
+  }
   .glass-border {
     border: 1px solid hsla(225, 15%, 90%, 0.6);
   }
@@ -103,4 +167,55 @@
     0%, 100% { opacity: 0.4; }
     50% { opacity: 0.8; }
   }
+}
+
+/* ---------- Chat polish ---------- */
+
+/* Syntax colours for highlighted code (EduGenie palette, readable on the dark code surface). */
+.hljs-comment, .hljs-quote { color: hsl(225 12% 55%); font-style: italic; }
+.hljs-keyword, .hljs-selector-tag, .hljs-literal, .hljs-type { color: hsl(275 80% 75%); }
+.hljs-string, .hljs-regexp, .hljs-addition, .hljs-meta .hljs-string { color: hsl(150 55% 65%); }
+.hljs-number, .hljs-symbol, .hljs-bullet { color: hsl(30 90% 68%); }
+.hljs-title, .hljs-title.function_, .hljs-section { color: hsl(210 90% 72%); }
+.hljs-attr, .hljs-attribute, .hljs-variable, .hljs-template-variable, .hljs-property { color: hsl(185 65% 65%); }
+.hljs-built_in, .hljs-class .hljs-title, .hljs-title.class_ { color: hsl(45 90% 70%); }
+.hljs-meta, .hljs-tag { color: hsl(225 20% 70%); }
+.hljs-deletion { color: hsl(0 75% 70%); }
+.hljs-emphasis { font-style: italic; }
+.hljs-strong { font-weight: 700; }
+
+/* Math: let wide equations scroll instead of breaking the layout on phones. */
+.edu-prose .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.25rem 0;
+}
+.edu-prose .katex { font-size: 1.05em; }
+
+/* Blinking caret shown at the end of a streaming answer. */
+.edu-prose.is-streaming > :is(p, h1, h2, h3, h4):last-child::after,
+.edu-prose.is-streaming > :is(ul, ol):last-child > li:last-child::after {
+  content: "";
+  display: inline-block;
+  width: 0.5em;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -0.12em;
+  border-radius: 2px;
+  background: hsl(var(--primary));
+  animation: edu-caret 1s steps(2, start) infinite;
+}
+@keyframes edu-caret {
+  to { visibility: hidden; }
+}
+
+/* Thin, quiet scrollbars. */
+.edu-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+.edu-scroll::-webkit-scrollbar-thumb { background: hsl(var(--border)); border-radius: 999px; }
+.edu-scroll::-webkit-scrollbar-thumb:hover { background: hsl(var(--muted-foreground) / 0.4); }
+.edu-scroll::-webkit-scrollbar-track { background: transparent; }
+
+@media (prefers-reduced-motion: reduce) {
+  .edu-prose.is-streaming > :is(p, h1, h2, h3, h4):last-child::after,
+.edu-prose.is-streaming > :is(ul, ol):last-child > li:last-child::after { animation: none; }
 }
