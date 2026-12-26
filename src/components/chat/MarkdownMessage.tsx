@@ -31,14 +31,14 @@ const CodeBlock = ({ language, children }: { language: string; children: ReactNo
   };
 
   return (
-    <div className="not-prose group/code my-4 overflow-hidden rounded-xl border bg-code shadow-sm">
+    <div className="not-prose group/code mb-7 mt-4 overflow-hidden rounded-2xl bg-code shadow-[0_6px_0_hsl(var(--code-border)),0_18px_24px_-14px_hsl(var(--shade)/0.5)]">
       <div className="flex items-center justify-between border-b border-code-border bg-code-header px-3 py-1.5">
-        <span className="font-mono text-[11px] lowercase tracking-wide text-code-muted">
+        <span className="font-mono text-xs lowercase tracking-wide text-code-muted">
           {language || "code"}
         </span>
         <button
           onClick={onCopy}
-          className="flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium text-code-muted transition-colors hover:bg-white/10 hover:text-code-foreground"
+          className="flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium text-code-muted transition-colors hover:bg-white/10 hover:text-code-foreground"
           aria-label="Copy code"
         >
           {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
@@ -74,7 +74,7 @@ const components: Components = {
     </a>
   ),
   table: ({ children }) => (
-    <div className="not-prose my-4 overflow-x-auto rounded-xl border">
+    <div className="not-prose slab mb-6 mt-5 overflow-x-auto rounded-2xl">
       <table className="w-full border-collapse text-sm [&_td]:border-t [&_td]:px-3 [&_td]:py-2 [&_th]:bg-secondary/60 [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:font-semibold">
         {children}
       </table>
@@ -102,7 +102,7 @@ const normaliseMath = (text: string) =>
     .join("");
 
 const MarkdownMessage = ({ content, streaming }: { content: string; streaming?: boolean }) => (
-  <div className={`edu-prose ${streaming ? "is-streaming" : ""} prose prose-sm max-w-none prose-blockquote:before:content-none prose-blockquote:after:content-none [&_blockquote_p]:before:content-none [&_blockquote_p]:after:content-none dark:prose-invert prose-headings:font-display prose-headings:font-semibold prose-headings:text-foreground prose-p:leading-7 prose-strong:text-foreground prose-li:my-0.5 prose-li:marker:text-primary prose-a:text-primary prose-a:no-underline hover:prose-a:underline prose-blockquote:border-l-primary/50 prose-blockquote:font-normal prose-blockquote:not-italic prose-blockquote:text-muted-foreground prose-hr:border-border sm:text-[15px]`}>
+  <div className={`edu-prose ${streaming ? "is-streaming" : ""} prose max-w-none prose-blockquote:before:content-none prose-blockquote:after:content-none [&_blockquote_p]:before:content-none [&_blockquote_p]:after:content-none dark:prose-invert prose-headings:font-display prose-headings:font-bold prose-headings:text-foreground prose-p:leading-7 prose-strong:text-foreground prose-li:my-0.5 prose-li:marker:text-primary prose-a:text-primary prose-a:no-underline hover:prose-a:underline prose-blockquote:border-l-primary/50 prose-blockquote:font-normal prose-blockquote:not-italic prose-blockquote:text-muted-foreground prose-hr:border-border `}>
     <ReactMarkdown
       remarkPlugins={[remarkGfm, [remarkMath, { singleDollarTextMath: true }]]}
       rehypePlugins={[[rehypeKatex, { throwOnError: false, strict: false }], [rehypeHighlight, { detect: false, ignoreMissing: true }]]}

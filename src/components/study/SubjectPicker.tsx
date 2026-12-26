@@ -11,16 +11,15 @@ const SubjectPicker = ({ value, onChange }: SubjectPickerProps) => {
 
   return (
     <div className="space-y-2.5">
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap gap-x-2 gap-y-1.5">
         {SUBJECTS.map((s) => (
           <button
             key={s}
             type="button"
             onClick={() => onChange(s)}
-            className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
-              value === s
-                ? "border-primary bg-primary/10 text-primary"
-                : "bg-background text-muted-foreground hover:border-primary/40 hover:text-foreground"
+            aria-pressed={value === s}
+            className={`key key-sm rounded-xl px-3.5 py-1.5 text-sm font-medium ring-1 ring-inset ${
+              value === s ? "key-primary ring-transparent" : "ring-border"
             }`}
           >
             {s}
@@ -29,11 +28,12 @@ const SubjectPicker = ({ value, onChange }: SubjectPickerProps) => {
       </div>
       <input
         type="text"
+        aria-label="Subject"
         maxLength={80}
         placeholder="Ya apna subject likho (e.g. Java, Microprocessor, Marketing)…"
         value={isPreset ? "" : value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-xl border bg-background px-3 py-2.5 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-primary/40"
+        className="well h-12 w-full rounded-2xl px-4 text-base outline-none placeholder:text-muted-foreground"
       />
     </div>
   );

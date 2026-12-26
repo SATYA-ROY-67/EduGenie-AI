@@ -1,4 +1,5 @@
-import { Clock, Crown, Sparkles } from "lucide-react";
+import { Clock, Crown } from "lucide-react";
+import Icon3D from "@/components/fx/Icon3D";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { formatResetTime, type Usage } from "@/hooks/useUsage";
 
@@ -15,12 +16,10 @@ const LimitReachedDialog = ({ open, onOpenChange, usage }: LimitReachedDialogPro
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-sm rounded-2xl">
+      <DialogContent className="max-w-sm rounded-3xl">
         <DialogHeader className="items-center text-center sm:text-center">
-          <div className="mb-2 flex h-14 w-14 items-center justify-center rounded-2xl gradient-primary shadow-glow">
-            <Sparkles className="h-7 w-7 text-primary-foreground" />
-          </div>
-          <DialogTitle className="font-display text-lg">Aaj ka limit khatam!</DialogTitle>
+          <Icon3D name="face" className="mb-1 h-28 w-28" />
+          <DialogTitle className="font-display text-2xl font-bold">Aaj ka limit khatam!</DialogTitle>
           <DialogDescription>
             You have used all {limit} {isPro ? "" : "free "}messages for today. Bahut badhiya padhai ki! 🎉
           </DialogDescription>
@@ -46,7 +45,7 @@ const LimitReachedDialog = ({ open, onOpenChange, usage }: LimitReachedDialogPro
 
         <button
           onClick={() => onOpenChange(false)}
-          className="mt-1 w-full rounded-xl gradient-primary px-3 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
+          className="key key-gold mt-1 h-12 w-full rounded-2xl px-3 font-display text-lg font-bold"
         >
           Theek hai
         </button>

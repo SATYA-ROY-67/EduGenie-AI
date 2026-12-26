@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
-import { Menu, Trash2, Wand2, ArrowDown } from "lucide-react";
+import { Menu, Trash2, ArrowDown } from "lucide-react";
 import ChatMessage, { type Message } from "@/components/ChatMessage";
 import ChatInput from "@/components/ChatInput";
 import ModelConfigPanel, { type ModelConfig } from "@/components/ModelConfigPanel";
@@ -17,7 +17,7 @@ import AccountFooter from "@/components/auth/AccountFooter";
 import StudyToolsNav from "@/components/study/StudyToolsNav";
 import { useNavigate } from "react-router-dom";
 import ThemeToggle from "@/components/chat/ThemeToggle";
-import AuroraBackground from "@/components/fx/AuroraBackground";
+import Icon3D from "@/components/fx/Icon3D";
 import { useStickToBottom } from "@/hooks/useStickToBottom";
 
 const DEFAULT_CONFIG: ModelConfig = { temperature: 0.5, topP: 0.9 };
@@ -217,51 +217,34 @@ const Index = () => {
       <LimitReachedDialog open={limitDialogOpen} onOpenChange={setLimitDialogOpen} usage={usage} />
 
       <div className="relative flex h-full min-w-0 flex-1 flex-col">
-        {/* Background: drifting aurora + dot grid */}
-        <AuroraBackground />
-
-        {/* Header */}
-        <header className="relative z-10 flex items-center justify-between border-b bg-background/70 px-3 py-3 backdrop-blur-xl sm:px-5">
-          <div className="flex items-center gap-2">
+        {/* Header: modes sit in the bar on wide screens and get their own row below that. */}
+        <header className="relative z-20 flex items-center justify-between gap-3 px-3 pt-3 sm:px-5">
+          <div className="flex items-center gap-2 lg:hidden">
             <button
               onClick={() => setSidebarOpen(true)}
               aria-label="Open menu"
-              className="flex h-9 w-9 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground lg:hidden"
+              className="key key-sm flex h-10 w-10 items-center justify-center rounded-xl"
             >
-              <Menu className="h-4 w-4" />
+              <Menu className="h-5 w-5" />
             </button>
-            <div className="flex items-center gap-2.5 lg:hidden">
-              <div className="mini-orb flex h-8 w-8 items-center justify-center rounded-full">
-                <Wand2 className="h-4 w-4 text-primary-foreground" />
-              </div>
-              <h1 className="font-display text-sm font-bold leading-none text-foreground whitespace-nowrap">
-                EduGenie AI
-              </h1>
-            </div>
-            <div className="hidden items-center gap-2 lg:flex">
-              <span className="text-base" aria-hidden>
-                {modeMeta.short}
-              </span>
-              <div>
-                <h2 className="font-display text-sm font-bold leading-none text-foreground">
-                  {modeMeta.label} mode
-                </h2>
-                <p className="mt-0.5 text-[11px] text-muted-foreground">
-                  {modeMeta.description}
-                </p>
-              </div>
-            </div>
+            <Icon3D name="face" className="h-10 w-10" />
+            <p className="hidden font-display text-xl font-bold sm:block">EduGenie AI</p>
+          </div>
+          <p className="hidden min-w-0 truncate text-sm text-muted-foreground lg:block xl:hidden">{modeMeta.description}</p>
+          <div className="hidden min-w-0 xl:block">
+            <ModeSelector value={mode} onChange={handleModeChange} />
           </div>
 
-          <div className="flex items-center gap-1">
+          <div className="flex shrink-0 items-center gap-2">
             {messages.length > 0 && (
               <button
                 onClick={handleClearActive}
-                className="flex h-9 items-center gap-1.5 rounded-xl bg-secondary px-3 text-xs font-medium text-secondary-foreground transition-colors hover:bg-secondary/80"
+                className="key key-sm flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-xl px-2.5 text-sm font-semibold"
                 title="Clear messages in this chat"
+                aria-label="Clear messages in this chat"
               >
-                <Trash2 className="h-3 w-3" />
-                <span className="hidden sm:inline">Clear</span>
+                <Trash2 className="h-4 w-4" />
+                <span className="hidden sm:inline xl:hidden 2xl:inline">Clear</span>
               </button>
             )}
             <ThemeToggle />
@@ -270,13 +253,12 @@ const Index = () => {
           </div>
         </header>
 
-        {/* Mode selector */}
-        <div className="relative z-10 mx-auto w-full max-w-3xl px-3 pt-3 sm:px-5">
+        <div className="relative z-10 mx-auto w-full max-w-4xl px-3 pt-2 sm:px-5 xl:hidden">
           <ModeSelector value={mode} onChange={handleModeChange} />
         </div>
 
         {/* Messages */}
-        <div ref={scrollRef} className="edu-scroll relative z-10 flex-1 overflow-y-auto">
+        <div ref={scrollRef} className="edu-scroll relative z-10 mt-2 flex-1 overflow-y-auto overflow-x-hidden">
           {messages.length === 0 ? (
             <WelcomeScreen
               onSuggestionClick={(text, m) => {
@@ -309,7 +291,7 @@ const Index = () => {
             <button
               onClick={() => scrollToBottom("smooth")}
               aria-label="Scroll to latest message"
-              className="absolute -top-12 left-1/2 flex h-9 w-9 -translate-x-1/2 items-center justify-center rounded-full border bg-popover text-muted-foreground shadow-lg transition-colors animate-in fade-in-0 zoom-in-95 hover:text-foreground"
+              className="slab absolute -top-12 left-1/2 flex h-10 w-10 -translate-x-1/2 items-center justify-center rounded-full"
             >
               <ArrowDown className="h-4 w-4" />
             </button>
@@ -318,7 +300,7 @@ const Index = () => {
             <div className="mx-auto w-full max-w-3xl px-4 pt-3">
               <button
                 onClick={() => setLimitDialogOpen(true)}
-                className="w-full rounded-xl border border-destructive/20 bg-destructive/5 px-3 py-2 text-center text-xs text-destructive transition-colors hover:bg-destructive/10"
+                className="w-full rounded-xl border border-destructive/20 bg-destructive/5 px-3 py-2 text-center text-sm font-medium text-destructive transition-colors hover:bg-destructive/10"
               >
                 Aaj ke free messages khatam. They reset at {formatResetTime(usage?.resets_at)}.
               </button>

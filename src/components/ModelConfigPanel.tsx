@@ -25,10 +25,10 @@ const ModelConfigPanel = ({ config, onChange }: ModelConfigPanelProps) => {
   return (
     <div className="relative">
       <button
+        aria-label="Answer settings"
+        aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className={`flex h-8 w-8 items-center justify-center rounded-xl transition-all ${
-          open ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-secondary hover:text-foreground"
-        }`}
+        className={`key key-sm flex h-10 w-10 items-center justify-center rounded-xl ${open ? "text-primary" : ""}`}
       >
         <Settings2 className="h-4 w-4" />
       </button>
@@ -48,7 +48,7 @@ const ModelConfigPanel = ({ config, onChange }: ModelConfigPanelProps) => {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -8, scale: 0.95 }}
               transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-              className="absolute right-0 top-11 z-50 w-80 rounded-2xl border bg-popover p-5 shadow-xl"
+              className="absolute right-0 top-11 z-50 slab w-80 max-w-[calc(100vw-1.5rem)] rounded-3xl p-5"
             >
               <div className="flex items-center justify-between mb-4">
                 <h3 className="font-display text-sm font-semibold text-foreground">
@@ -69,12 +69,12 @@ const ModelConfigPanel = ({ config, onChange }: ModelConfigPanelProps) => {
                       onClick={() => onChange({ temperature: p.temp, topP: p.topP })}
                       className={`flex-1 rounded-xl px-2 py-2 text-center transition-all ${
                         active
-                          ? "gradient-primary text-primary-foreground shadow-sm"
+                          ? "bg-primary text-primary-foreground"
                           : "bg-secondary text-secondary-foreground hover:bg-secondary/80"
                       }`}
                     >
                       <span className="text-xs font-semibold">{p.label}</span>
-                      <span className={`block text-[10px] mt-0.5 ${active ? "text-primary-foreground/80" : "text-muted-foreground"}`}>
+                      <span className={`block text-xs leading-tight mt-0.5 ${active ? "text-primary-foreground/80" : "text-muted-foreground"}`}>
                         {p.desc}
                       </span>
                     </button>
@@ -101,7 +101,7 @@ const ModelConfigPanel = ({ config, onChange }: ModelConfigPanelProps) => {
                     step={0.05}
                     className="w-full"
                   />
-                  <p className="mt-1.5 text-[11px] text-muted-foreground leading-relaxed">
+                  <p className="mt-1.5 text-xs text-muted-foreground leading-relaxed">
                     Controls randomness. Lower = more focused and deterministic. Higher = more creative.
                   </p>
                 </div>
@@ -124,7 +124,7 @@ const ModelConfigPanel = ({ config, onChange }: ModelConfigPanelProps) => {
                     step={0.05}
                     className="w-full"
                   />
-                  <p className="mt-1.5 text-[11px] text-muted-foreground leading-relaxed">
+                  <p className="mt-1.5 text-xs text-muted-foreground leading-relaxed">
                     Controls diversity via nucleus sampling. Lower = safer responses. Higher = broader expression.
                   </p>
                 </div>

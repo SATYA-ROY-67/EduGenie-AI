@@ -1,8 +1,8 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { useMemo, useRef, useState, type ReactNode } from "react";
-import { Plus, Trash2, MessageSquare, Sparkles, X, Search, Pencil, Check } from "lucide-react";
+import { Plus, Trash2, MessageSquare, X, Search, Pencil, Check } from "lucide-react";
 import type { Conversation } from "@/hooks/useChatHistory";
-import { getMode } from "@/lib/modes";
+import Icon3D from "@/components/fx/Icon3D";
 
 interface ChatHistorySidebarProps {
   conversations: Conversation[];
@@ -72,19 +72,14 @@ const ChatHistorySidebar = ({
   };
 
   const content = (
-    <div className="flex h-full w-72 flex-col border-r bg-sidebar/80 backdrop-blur-xl">
+    <div className="on-deep flex h-full w-72 flex-col bg-[linear-gradient(175deg,hsl(187_84%_17%),hsl(189_86%_11%))]">
       {/* Brand */}
       <div className="flex items-center justify-between px-4 py-4">
         <div className="flex items-center gap-2.5">
-          <div className="mini-orb flex h-9 w-9 items-center justify-center rounded-full">
-            <Sparkles className="h-4 w-4 text-primary-foreground" />
-          </div>
+          <Icon3D name="face" className="h-11 w-11" />
           <div>
-            <h1 className="font-display text-sm font-bold leading-none text-sidebar-foreground">
+            <p className="font-display text-xl font-bold leading-none">
               EduGenie AI
-            </h1>
-            <p className="mt-0.5 text-[10px] uppercase tracking-wider text-muted-foreground">
-              Study Companion
             </p>
           </div>
         </div>
@@ -101,7 +96,7 @@ const ChatHistorySidebar = ({
       <div className="px-3">
         <button
           onClick={onNew}
-          className="flex w-full items-center justify-center gap-2 rounded-xl gradient-primary px-3 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
+          className="key key-gold flex h-12 w-full items-center justify-center gap-2 rounded-2xl px-3 font-display text-lg font-bold"
         >
           <Plus className="h-4 w-4" />
           New chat
@@ -111,7 +106,7 @@ const ChatHistorySidebar = ({
       {/* Search */}
       {conversations.length > 0 && (
         <div className="px-3 pt-3">
-          <div className="flex items-center gap-2 rounded-xl border bg-background/60 px-2.5 py-1.5 transition-colors focus-within:border-primary/40">
+          <div className="well flex h-10 items-center gap-2 rounded-xl px-3">
             <Search className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
             <input
               ref={searchRef}
@@ -155,17 +150,16 @@ const ChatHistorySidebar = ({
         ) : (
           groups.map((group) => (
           <div key={group.label} className="mb-2">
-          <p className="px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+          <p className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">
             {group.label}
           </p>
           <ul className="space-y-1">
             {group.items.map((c) => {
               const isActive = c.id === activeId;
-              const mode = getMode(c.mode);
               if (editingId === c.id) {
                 return (
                   <li key={c.id}>
-                    <div className="flex items-center gap-1.5 rounded-xl bg-sidebar-accent px-2 py-1.5">
+                    <div className="flex items-center gap-1.5 rounded-xl bg-secondary px-2 py-1.5">
                       <input
                         autoFocus
                         value={draft}
@@ -195,10 +189,10 @@ const ChatHistorySidebar = ({
               return (
                 <li key={c.id}>
                   <div
-                    className={`group flex items-center gap-2 rounded-xl px-2.5 py-2 transition-colors ${
+                    className={`group flex items-center gap-2 rounded-xl px-2 py-1.5 transition-colors ${
                       isActive
-                        ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                        : "hover:bg-sidebar-accent/60"
+                        ? "bg-secondary shadow-[inset_0_1.5px_0_hsl(0_0%_100%/0.14),0_3px_0_hsl(var(--edge))]"
+                        : "hover:bg-secondary/50"
                     }`}
                   >
                     <button
@@ -206,10 +200,8 @@ const ChatHistorySidebar = ({
                       onDoubleClick={() => onRename && startRename(c)}
                       className="flex min-w-0 flex-1 items-center gap-2 text-left"
                     >
-                      <span className="text-sm" aria-hidden>
-                        {mode.short}
-                      </span>
-                      <span className="truncate text-xs font-medium">
+                      <Icon3D name={c.mode} className="h-7 w-7 shrink-0" />
+                      <span className="truncate text-sm font-medium">
                         {c.title}
                       </span>
                     </button>
@@ -246,13 +238,13 @@ const ChatHistorySidebar = ({
         <button
           onClick={onClearAll}
           disabled={conversations.length === 0}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-secondary px-3 py-2 text-xs font-medium text-secondary-foreground transition-colors hover:bg-secondary/80 disabled:opacity-40"
+          className="flex w-full items-center justify-center gap-2 rounded-xl px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground disabled:opacity-50"
         >
           <Trash2 className="h-3 w-3" />
           Clear all chats
         </button>
-        <p className="mt-3 flex items-center justify-center gap-1 text-[10px] text-muted-foreground">
-          <MessageSquare className="h-2.5 w-2.5" />
+        <p className="mt-1 flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
+          <MessageSquare className="h-3 w-3" />
           History saved locally on this device
         </p>
       </div>
@@ -272,7 +264,7 @@ const ChatHistorySidebar = ({
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 z-40 bg-foreground/30 backdrop-blur-sm lg:hidden"
+              className="fixed inset-0 z-40 bg-black/50 lg:hidden"
               onClick={onClose}
             />
             <motion.aside

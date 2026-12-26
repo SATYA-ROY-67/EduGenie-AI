@@ -16,15 +16,15 @@ const UsageBadge = ({ usage, onClick }: UsageBadgeProps) => {
     <button
       onClick={onClick}
       title={`${usage.remaining} of ${usage.limit} messages left today`}
-      className={`flex h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-medium transition-colors ${
+      className={`key key-sm flex h-10 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-sm font-semibold ${
         out
-          ? "bg-destructive/10 text-destructive hover:bg-destructive/15"
+          ? "text-destructive"
           : low
-            ? "bg-accent/10 text-accent hover:bg-accent/15"
-            : "bg-secondary text-secondary-foreground hover:bg-secondary/80"
+            ? "text-accent"
+            : ""
       }`}
     >
-      <Zap className="h-3 w-3" />
+      <Zap className="h-4 w-4 fill-gold text-gold-foreground dark:text-gold" />
       <span className="tabular-nums">
         {usage.used}/{usage.limit}
       </span>

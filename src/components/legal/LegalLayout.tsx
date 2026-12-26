@@ -1,13 +1,11 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, Wand2 } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
+import Icon3D from "@/components/fx/Icon3D";
 
 /** Simple readable page shell for Privacy, Terms and Delete-account pages. */
 export const LegalLayout = ({ title, updated, children }: { title: string; updated: string; children: ReactNode }) => (
   <div className="relative min-h-screen w-full overflow-x-hidden bg-background">
-    <div className="pointer-events-none absolute inset-0 overflow-hidden">
-      <div className="absolute -top-32 left-1/2 h-[500px] w-[700px] -translate-x-1/2 rounded-full bg-primary/[0.06] blur-3xl" />
-    </div>
     <div className="relative z-10 mx-auto w-full max-w-2xl px-4 py-8 sm:py-12">
       <Link
         to="/"
@@ -16,15 +14,13 @@ export const LegalLayout = ({ title, updated, children }: { title: string; updat
         <ArrowLeft className="h-4 w-4" /> Back to EduGenie
       </Link>
       <div className="mb-6 flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl gradient-primary shadow-glow">
-          <Wand2 className="h-5 w-5 text-primary-foreground" />
-        </div>
+        <Icon3D name="face" className="h-16 w-16" />
         <div>
-          <h1 className="font-display text-2xl font-bold text-foreground">{title}</h1>
+          <h1 className="font-display text-3xl font-extrabold leading-tight">{title}</h1>
           <p className="text-xs text-muted-foreground">Last updated: {updated}</p>
         </div>
       </div>
-      <article className="space-y-6 rounded-2xl border bg-popover/80 p-5 text-sm leading-relaxed text-foreground/90 shadow-sm backdrop-blur-xl sm:p-7">
+      <article className="space-y-6 slab rounded-3xl p-5 text-base leading-relaxed sm:p-8">
         {children}
       </article>
       <LegalLinks className="mt-6 justify-center" />
@@ -34,7 +30,7 @@ export const LegalLayout = ({ title, updated, children }: { title: string; updat
 
 export const Section = ({ title, children }: { title: string; children: ReactNode }) => (
   <section className="space-y-2">
-    <h2 className="font-display text-base font-bold text-foreground">{title}</h2>
+    <h2 className="font-display text-xl font-bold text-foreground">{title}</h2>
     {children}
   </section>
 );
