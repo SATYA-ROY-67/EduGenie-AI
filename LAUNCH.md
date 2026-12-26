@@ -29,8 +29,9 @@ Dashboard: https://supabase.com/dashboard/project/iuextuzofvwyiguzplcj
 SQL Editor → New query → file ka pura content paste → **Run**. Ek ek karke:
 1. `supabase/migrations/20261202000000_auth_daily_limits.sql` (login + daily limit tables)
 2. `supabase/migrations/20261202010000_daily_quiz_study_plan.sql` (quiz + study plan tables)
+3. `supabase/migrations/20261226000000_raise_free_daily_limit.sql` (free limit 50 messages/day)
 
-Ya CLI se dono ek saath: `supabase db push`
+Ya CLI se sab ek saath: `supabase db push`
 
 Check: Table Editor me `plans`, `profiles`, `daily_usage`, `quiz_attempts`, `study_plans` dikhne chahiye.
 

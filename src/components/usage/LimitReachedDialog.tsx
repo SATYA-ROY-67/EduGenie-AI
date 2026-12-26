@@ -9,7 +9,7 @@ interface LimitReachedDialogProps {
 }
 
 const LimitReachedDialog = ({ open, onOpenChange, usage }: LimitReachedDialogProps) => {
-  const limit = usage?.limit ?? 20;
+  const limit = usage?.limit ?? 50;
   const resetAt = formatResetTime(usage?.resets_at);
   const isPro = usage?.plan === "pro";
 
