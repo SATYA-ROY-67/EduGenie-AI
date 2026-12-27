@@ -30,6 +30,7 @@ SQL Editor → New query → file ka pura content paste → **Run**. Ek ek karke
 1. `supabase/migrations/20261202000000_auth_daily_limits.sql` (login + daily limit tables)
 2. `supabase/migrations/20261202010000_daily_quiz_study_plan.sql` (quiz + study plan tables)
 3. `supabase/migrations/20261226000000_raise_free_daily_limit.sql` (free limit 50 messages/day)
+4. `supabase/migrations/20261227000000_demo_usage.sql` (bina login wale demo ki daily limit)
 
 Ya CLI se sab ek saath: `supabase db push`
 
@@ -44,6 +45,9 @@ Check: Table Editor me `plans`, `profiles`, `daily_usage`, `quiz_attempts`, `stu
 | `STUDY_TOOLS_MODEL` | Quiz/plan ka model (default: Groq pe `openai/gpt-oss-20b`) | Optional |
 | `STUDY_TOOLS_DAILY_CAP` | Free quiz/plan per din (default 15) | Optional |
 | `STUDY_TOOLS_USE_CREDITS` | `true` karo jab quiz/plan ko message limit me ginna ho (abhi free hai, mat daalo) | Baad me |
+| `DEMO_VISITOR_LIMIT` | `/demo` pe ek visitor ke live sawaal per din (default 3) | Optional |
+| `DEMO_DAILY_LIMIT` | `/demo` pe sab visitors ke milake live sawaal per din (default 30). `0` = live AI band, sirf saved answers | Optional |
+| `DEMO_MODEL` | Demo ka model (default: Groq pe `openai/gpt-oss-20b`) | Optional |
 | `FREE_RETRIES` | `false` karo jab Regenerate/Edit ko limit me ginna ho (abhi free hai, mat daalo) | Baad me |
 
 `SUPABASE_URL` aur `SUPABASE_SERVICE_ROLE_KEY` Supabase khud deta hai, unhe set nahi karna.
@@ -55,8 +59,9 @@ Check: Table Editor me `plans`, `profiles`, `daily_usage`, `quiz_attempts`, `stu
 supabase functions deploy chat
 supabase functions deploy study-tools
 supabase functions deploy delete-account
+supabase functions deploy demo-chat
 ```
-(Dashboard se bhi ho sakta hai: Edge Functions → Deploy new function → naam same rakhna → file paste.)
+CLI hi use karo: functions `_shared/` aur ek doosre ki files import karte hain, isliye dashboard mein ek file paste karne se kaam nahi chalega.
 
 ### 1.4 Login settings (Authentication)
 1. **Authentication → URL Configuration**

@@ -1,1 +1,5 @@
 project_id = "djaovxtfbrjhfkkdsuiu"
+
+# Visitors on /demo have no login, so there is no user token to check.
+[functions.demo-chat]
+verify_jwt = false

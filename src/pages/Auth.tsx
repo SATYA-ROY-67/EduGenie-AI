@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useLocation } from "react-router-dom";
-import { Loader2, Mail, Lock } from "lucide-react";
+import { Loader2, Mail, Lock, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -88,6 +88,15 @@ const Auth = () => {
             <p className="mt-3 max-w-[44ch] text-base text-muted-foreground sm:text-lg">
               Concepts, notes, quiz aur exam plan. Sab kuch simple Hinglish mein, bilkul free.
             </p>
+            <p lang="en" className="mt-1.5 max-w-[48ch] text-base text-muted-foreground">
+              An AI study companion that explains any topic in the student's own language.
+            </p>
+            <Link
+              to="/demo"
+              className="key key-gold relative z-10 mt-5 inline-flex h-12 items-center gap-2 self-start rounded-2xl px-6 font-display text-lg font-bold"
+            >
+              <Sparkles className="h-5 w-5" /> Try demo, no login
+            </Link>
             <GenieScene floaters className="relative -mx-4 h-[290px] sm:h-[380px] lg:mx-0 lg:-mt-6 lg:h-auto lg:min-h-[400px] lg:flex-1" />
           </section>
 

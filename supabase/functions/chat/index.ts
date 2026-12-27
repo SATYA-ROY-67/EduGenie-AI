@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
+import { NO_PROVIDER_ERROR, pickProvider } from "../_shared/aiProvider.ts";
 import { languageInstruction } from "./language.ts";
 
 const corsHeaders = {
@@ -176,54 +177,20 @@ serve(async (req) => {
     const modeInstruction = MODE_PROMPTS[mode] ?? MODE_PROMPTS.chat;
     const systemPrompt = `${BASE_PROMPT}\n\n${modeInstruction}\n\n${languageInstruction(messages)}`;
 
-    // Provider order: Groq (free tier) → OpenRouter → Lovable AI Gateway.
-    // CHAT_MODEL overrides the default model of whichever provider is used.
-    const GROQ_API_KEY = Deno.env.get("GROQ_API_KEY");
-    const OPENROUTER_API_KEY = Deno.env.get("OPENROUTER_API_KEY");
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    const CHAT_MODEL = Deno.env.get("CHAT_MODEL");
-
-    let endpoint: string;
-    let authHeader: string;
-    let model: string;
-    const extraHeaders: Record<string, string> = {};
-    const extraBody: Record<string, unknown> = {};
-
-    if (GROQ_API_KEY) {
-      endpoint = "https://api.groq.com/openai/v1/chat/completions";
-      authHeader = `Bearer ${GROQ_API_KEY}`;
-      model = CHAT_MODEL ?? "openai/gpt-oss-120b";
-      // gpt-oss models think before answering; keep it short so replies start fast.
-      if (model.startsWith("openai/gpt-oss")) extraBody.reasoning_effort = "low";
-    } else if (OPENROUTER_API_KEY) {
-      endpoint = "https://openrouter.ai/api/v1/chat/completions";
-      authHeader = `Bearer ${OPENROUTER_API_KEY}`;
-      model = CHAT_MODEL ?? "meta-llama/llama-3-8b-instruct";
-      extraHeaders["HTTP-Referer"] = "https://edugenie.ai";
-      extraHeaders["X-Title"] = "EduGenie AI";
-    } else if (LOVABLE_API_KEY) {
-      endpoint = "https://ai.gateway.lovable.dev/v1/chat/completions";
-      authHeader = `Bearer ${LOVABLE_API_KEY}`;
-      model = CHAT_MODEL ?? "google/gemini-3-flash-preview";
-    } else {
+    const provider = pickProvider((name) => Deno.env.get(name), {
+      model: Deno.env.get("CHAT_MODEL"),
+      groqModel: "openai/gpt-oss-120b",
+    });
+    if (!provider) {
       await refund();
-      return new Response(
-        JSON.stringify({
-          error: "No AI provider configured. Set GROQ_API_KEY, OPENROUTER_API_KEY or LOVABLE_API_KEY.",
-        }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
-      );
+      return json({ error: NO_PROVIDER_ERROR }, 500);
     }
 
-    const response = await fetch(endpoint, {
+    const response = await fetch(provider.endpoint, {
       method: "POST",
-      headers: {
-        Authorization: authHeader,
-        "Content-Type": "application/json",
-        ...extraHeaders,
-      },
+      headers: provider.headers,
       body: JSON.stringify({
-        model,
+        model: provider.model,
         messages: [
           { role: "system", content: systemPrompt },
           ...messages,
@@ -231,7 +198,7 @@ serve(async (req) => {
         stream: true,
         temperature,
         top_p: topP,
-        ...extraBody,
+        ...provider.extraBody,
       }),
     });
 

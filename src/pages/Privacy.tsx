@@ -3,7 +3,7 @@ import { LegalLayout, Section, Bullets } from "@/components/legal/LegalLayout";
 import ContactLine from "@/components/legal/ContactLine";
 
 const Privacy = () => (
-  <LegalLayout title="Privacy Policy" updated="2 December 2026">
+  <LegalLayout title="Privacy Policy" updated="27 December 2026">
     <p>
       EduGenie AI ("EduGenie", "we") is an AI study companion for students, available as a website and as Android and
       iOS apps. This policy explains what data we collect, why, and the choices you have. Short version: we only
@@ -18,6 +18,7 @@ const Privacy = () => (
           <><strong>Study data:</strong> quizzes you take, your scores and streak, and study plans you create.</>,
           <><strong>Usage counts:</strong> how many messages you used today, so we can apply the daily free limit.</>,
           <><strong>Basic technical data:</strong> standard server logs (like time of request and error messages) used for security and fixing bugs.</>,
+          <><strong>Demo without login:</strong> the questions you ask are sent to our AI provider to get an answer. We keep a daily count against a scrambled code made from your IP address, only to limit misuse. We do not store the IP address in our database.</>,
         ]}
       />
       <p>We do not collect your contacts, location, photos, or files, and we do not show ads.</p>
@@ -47,7 +48,7 @@ const Privacy = () => (
       <Bullets
         items={[
           <><strong>Supabase</strong> for login, database and server functions.</>,
-          <><strong>OpenRouter</strong> and the AI model providers it routes to, which receive the text of your messages to generate replies. Please do not share sensitive personal information in your messages.</>,
+          <><strong>AI providers:</strong> Groq, or OpenRouter and the model providers it routes to. They receive the text of your messages to generate replies. Please do not share sensitive personal information in your messages.</>,
           <><strong>Google</strong>, only if you choose "Continue with Google".</>,
           <><strong>Our web host</strong> (for example Vercel or Netlify) to serve the website.</>,
         ]}

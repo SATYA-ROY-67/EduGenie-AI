@@ -31,91 +31,89 @@ export interface StreamArgs {
   signal?: AbortSignal;
 }
 
+/** Text of one "data: {...}" line, or null when the line carries no text. */
+function deltaOf(line: string): string | null {
+  if (!line.startsWith("data:")) return null;
+  const data = line.slice(5).trim();
+  if (!data || data === "[DONE]") return null;
+  try {
+    return JSON.parse(data).choices?.[0]?.delta?.content || null;
+  } catch {
+    return null; // a broken event should not end the whole answer
+  }
+}
+
 /**
- * Stream a chat completion from the EduGenie backend.
- * Parses SSE line-by-line so tokens render the moment they arrive.
+ * Read an OpenAI-style Server-Sent Events body and report text as it arrives.
+ * A network chunk can end anywhere, even inside a character or a JSON string,
+ * so only complete lines are parsed and the rest waits for the next chunk.
  */
-export async function streamChat({ payload, onDelta, onError, signal }: StreamArgs) {
-  const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat`;
+export async function readAnswerStream(body: ReadableStream<Uint8Array>, onDelta: (chunk: string) => void) {
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
 
-  // Send the signed-in user's token so the server can apply their daily limit.
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
-  const token = session?.access_token;
+  const flush = (lines: string[]) => {
+    for (const line of lines) {
+      const text = deltaOf(line);
+      if (text) onDelta(text);
+    }
+  };
 
-  const resp = await fetch(CHAT_URL, {
+  for (;;) {
+    const { done, value } = await reader.read();
+    buffer += done ? decoder.decode() : decoder.decode(value, { stream: true });
+    const lines = buffer.split("\n");
+    buffer = done ? "" : (lines.pop() ?? "");
+    flush(lines);
+    if (done) return;
+  }
+}
+
+async function postForStream(
+  fn: string,
+  token: string,
+  payload: unknown,
+  { onDelta, onError, signal }: Omit<StreamArgs, "payload">,
+) {
+  const resp = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/${fn}`, {
     method: "POST",
     signal,
     headers: {
       "Content-Type": "application/json",
       apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
-      Authorization: `Bearer ${token ?? import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+      Authorization: `Bearer ${token}`,
     },
     body: JSON.stringify(payload),
   });
 
   if (!resp.ok || !resp.body) {
-    let body: ChatErrorBody | undefined;
-    try {
-      body = await resp.json();
-    } catch {
-      /* not JSON */
-    }
-    onError?.(resp.status, body);
+    onError?.(resp.status, await resp.json().catch(() => undefined));
     return;
   }
+  await readAnswerStream(resp.body, onDelta);
+}
 
-  const reader = resp.body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = "";
-  let done = false;
+/** Stream an answer for the signed-in student. */
+export async function streamChat({ payload, ...handlers }: StreamArgs) {
+  // Send the signed-in user's token so the server can apply their daily limit.
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  await postForStream(
+    "chat",
+    session?.access_token ?? import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+    payload,
+    handlers,
+  );
+}
 
-  while (!done) {
-    const chunk = await reader.read();
-    if (chunk.done) break;
-    buffer += decoder.decode(chunk.value, { stream: true });
-
-    let idx: number;
-    while ((idx = buffer.indexOf("\n")) !== -1) {
-      let line = buffer.slice(0, idx);
-      buffer = buffer.slice(idx + 1);
-      if (line.endsWith("\r")) line = line.slice(0, -1);
-      if (line.startsWith(":") || line.trim() === "") continue;
-      if (!line.startsWith("data: ")) continue;
-
-      const jsonStr = line.slice(6).trim();
-      if (jsonStr === "[DONE]") {
-        done = true;
-        break;
-      }
-      try {
-        const parsed = JSON.parse(jsonStr);
-        const content: string | undefined = parsed.choices?.[0]?.delta?.content;
-        if (content) onDelta(content);
-      } catch {
-        // Partial JSON — put back and wait for more.
-        buffer = line + "\n" + buffer;
-        break;
-      }
-    }
-  }
-
-  // Flush any trailing buffered line
-  if (buffer.trim()) {
-    for (let raw of buffer.split("\n")) {
-      if (!raw) continue;
-      if (raw.endsWith("\r")) raw = raw.slice(0, -1);
-      if (!raw.startsWith("data: ")) continue;
-      const jsonStr = raw.slice(6).trim();
-      if (jsonStr === "[DONE]") continue;
-      try {
-        const parsed = JSON.parse(jsonStr);
-        const content: string | undefined = parsed.choices?.[0]?.delta?.content;
-        if (content) onDelta(content);
-      } catch {
-        /* ignore */
-      }
-    }
-  }
+/** Stream an answer on the /demo page, where nobody is logged in. */
+export async function streamDemo({ messages, ...handlers }: Omit<StreamArgs, "payload"> & { messages: Message[] }) {
+  await postForStream(
+    "demo-chat",
+    import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+    { messages: messages.map(({ role, content }) => ({ role, content })) },
+    handlers,
+  );
 }

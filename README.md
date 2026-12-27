@@ -1,161 +1,124 @@
-# 🧞 EduGenie AI – Your Personal AI Study Companion
+# 🧞 EduGenie AI
 
-A modern, ChatGPT-style **AI study companion for students**. Built with React + TypeScript + Tailwind + Supabase Edge Functions.
+[![CI](https://github.com/SATYA-ROY-67/EduGenie-AI/actions/workflows/ci.yml/badge.svg)](https://github.com/SATYA-ROY-67/EduGenie-AI/actions/workflows/ci.yml)
 
-EduGenie AI explains concepts in **simple Hinglish**, generates **structured notes**, creates **MCQ quizzes**, and builds **personalized study plans** — all from one beautiful interface.
+**An AI study companion that explains any topic in the student's own language.** Built for Indian college students who think in Hinglish but study from English textbooks.
 
-![EduGenie AI banner](https://placehold.co/1200x400/6d4cf2/ffffff/png?text=EduGenie+AI)
+### [▶ Try the demo, no login](https://edugenie-ai-delta.vercel.app/demo) · [Open the app](https://edugenie-ai-delta.vercel.app)
 
----
+![Trying EduGenie: asking a question in Hinglish, then taking a quiz](docs/demo.gif)
 
-## ✨ Features
+<sub>Recorded on a local build with a saved sample answer.</sub>
 
-- 💬 **Multi-mode AI** — Chat, Notes, Quiz, and Study Plan modes
-- ⚡ **Real-time streaming** — Token-by-token typing effect
-- 📂 **Chat history** — Stored locally, switch between conversations instantly
-- 🔐 **Login + daily free limit** — Email or Google login, 50 free messages/day enforced on the server
-- 🎨 **Premium UI** — Gradient + glassmorphism design, fully responsive
-- 🧠 **Hinglish-first** — Friendly tutor personality with examples & analogies
-- 🛡️ **Graceful errors** — Rate limit, credit, and network fallbacks
-- 🎛️ **Tunable model** — Temperature & Top-p presets (Precise / Balanced / Creative)
-- 📱 **Responsive** — Works beautifully on mobile and desktop
+## What it does
 
----
+- **Answers in the student's language.** It detects Hinglish, English and 14 other scripts, including Hindi, Tamil, Bengali and Urdu, and replies in the same one.
+- **Five chat modes:** explain, notes, quiz, study plan, and a Writing Coach that teaches students to write in their own words instead of writing it for them.
+- **Daily Quiz:** 10 questions with explanations, graded on the server, with a daily streak.
+- **Study Plan:** a day-by-day plan up to the exam date, with tasks to tick off.
+- **A real-time 3D mascot** in Three.js that follows the pointer. Low-memory phones and people who prefer reduced motion get a picture instead.
+- **Website, installable PWA, and Android/iOS projects** from one codebase (Capacitor).
 
-## 🧱 Tech Stack
+| Chat | Daily Quiz |
+|---|---|
+| ![Chat with a Hinglish answer about recursion](docs/chat.jpg) | ![Daily Quiz page with streak and scores](docs/quiz.jpg) |
+| **Study Plan** | **Home** |
+| ![Study Plan page](docs/plan.jpg) | ![Home page with the 3D genie](docs/auth.jpg) |
+
+<sub>Screens use sample data.</sub>
+
+## How it works
+
+```mermaid
+flowchart LR
+  subgraph Browser["React app (web, PWA, Capacitor)"]
+    UI[Chat, Quiz, Plan]
+    Demo["/demo, no login"]
+  end
+  subgraph Supabase
+    Auth[Auth]
+    Chat[chat]
+    Tools[study-tools]
+    DemoFn[demo-chat]
+    DB[("Postgres + row level security")]
+  end
+  AI["Groq, or OpenRouter"]
+
+  UI -->|log in| Auth
+  UI -->|user token| Chat
+  UI -->|user token| Tools
+  UI -->|own rows only| DB
+  Demo --> DemoFn
+  Chat & Tools & DemoFn -->|check limits| DB
+  Chat & Tools & DemoFn --> AI
+  AI -.->|streamed answer| UI
+```
 
 | Layer | Tech |
 |---|---|
-| Frontend | React 18, TypeScript, Vite, Tailwind CSS |
-| UI | shadcn/ui, Framer Motion, lucide-react |
-| Backend | Supabase Edge Functions (Deno) |
-| AI | OpenRouter (`meta-llama/llama-3-8b-instruct`) — with Lovable AI fallback |
+| Frontend | React 18, TypeScript, Vite, Tailwind CSS, shadcn/ui, Three.js |
+| Backend | Supabase Edge Functions (Deno), Postgres, Supabase Auth |
+| AI | Groq `gpt-oss-120b` for chat, `gpt-oss-20b` for quizzes, plans and the demo. OpenRouter when no Groq key is set |
+| Tests | Vitest, Testing Library, PGlite (in-memory Postgres), GitHub Actions |
 
----
+## Problems worth a look
 
-## 📁 Project Structure
+**Limits that hold when requests arrive together.** Reading a counter and then writing it lets two fast requests both pass. One conditional `UPDATE` checks and counts in a single step, and the message is given back if the AI provider returns an error. → [`consume_message_credit`](supabase/migrations/20261202000000_auth_daily_limits.sql)
 
-```
-edugenie-ai/
-├── src/
-│   ├── components/        # UI components (ChatMessage, ModeSelector, Sidebar…)
-│   ├── hooks/             # useChatHistory (localStorage-backed)
-│   ├── lib/               # chatApi.ts (streaming), modes.ts (mode config)
-│   ├── pages/             # Index.tsx — main app
-│   └── integrations/      # Supabase client (auto-generated)
-├── supabase/
-│   └── functions/chat/    # Streaming AI edge function
-├── index.html
-└── package.json
-```
+**Quiz scores that can't be faked.** The answer key is in a table that browsers have no permission to read. Postgres grades the quiz once and returns the answers only after it is submitted. → [`submit_quiz`](supabase/migrations/20261202010000_daily_quiz_study_plan.sql)
 
----
+**A public demo on a free AI quota.** Without accounts there is nobody to charge, so there are two caps: one per visitor and one for everyone. Visitors are counted by a keyed hash that changes daily, so no IP address is saved in the database. If live AI is unavailable, the sample questions show a saved answer and say so. → [`demo-chat`](supabase/functions/demo-chat/index.ts)
 
-## 🚀 Launch / Deploy
+**Small models drifting back to English.** The prompt alone was not reliable, so the server detects the language of the latest message and names it in the instructions. → [`language.ts`](supabase/functions/chat/language.ts)
 
-Website, Play Store and App Store launch steps (Hinglish): see **[LAUNCH.md](./LAUNCH.md)**.
+**Streams that break in the middle of a character.** A network chunk can end inside a Hindi letter or a JSON string. The parser reads only complete lines, and a test splits the same answer at every byte. → [`chatApi.ts`](src/lib/chatApi.ts)
 
-## 🚀 Getting Started
+## Run it locally
 
-### 1. Install
+You need Node 22 and a free [Supabase](https://supabase.com) project.
 
 ```bash
 npm install
+cp .env.example .env    # add your Supabase URL and publishable key
+npm run dev             # http://localhost:8080
 ```
 
-### 2. Configure environment
-
-Create a `.env` file in the project root:
-
-```env
-VITE_SUPABASE_URL="https://YOUR-PROJECT.supabase.co"
-VITE_SUPABASE_PUBLISHABLE_KEY="your-supabase-anon-key"
-VITE_SUPABASE_PROJECT_ID="your-project-id"
-```
-
-### 3. Configure backend secrets
-
-In your Supabase project (or Lovable Cloud → Backend → Secrets), set **one** of:
-
-```env
-# Recommended: free / cheap, uses Llama 3 8B
-OPENROUTER_API_KEY="sk-or-v1-..."
-
-
-```
-
-> Get an OpenRouter key at [openrouter.ai/keys](https://openrouter.ai/keys).
-> The edge function automatically prefers OpenRouter when its key is set.
-
-### 3b. Set up login and daily limits
-
-Students must log in to chat. Each free account gets **50 messages per day** (resets at midnight IST); a `pro` plan (500/day) is ready for the upcoming paid plan.
-
-1. **Apply the database migration** in `supabase/migrations/` — either `supabase db push`, or paste the SQL file into Supabase Dashboard → SQL Editor and run it. It is safe to run more than once.
-2. **Redeploy the `chat` edge function** (`supabase functions deploy chat`). It uses the built-in `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` secrets, so nothing new to add.
-3. **Auth settings** (Dashboard → Authentication):
-   - URL Configuration: set *Site URL* to your app URL and add it (plus `http://localhost:8080`) to *Redirect URLs*.
-   - Providers → Google (optional): add your Google OAuth client ID and secret.
-   - Email confirmation is on by default; students will get a confirmation email after sign up.
-
-To change limits, edit the `plans` table (`daily_message_limit`). To make a user Pro, set `profiles.plan = 'pro'` (and optionally `plan_expires_at`).
-
-### 4. Run dev server
+For the backend, install the [Supabase CLI](https://supabase.com/docs/guides/cli) and get a free [Groq API key](https://console.groq.com/keys):
 
 ```bash
-npm run dev
+supabase link --project-ref YOUR_PROJECT_REF
+supabase db push
+supabase secrets set GROQ_API_KEY=your-key
+supabase functions deploy
 ```
 
-Open [http://localhost:8080](http://localhost:8080).
-
-### 5. Build for production
+Then in Supabase → Authentication → URL Configuration, add `http://localhost:8080` to the redirect URLs. Google login is optional.
 
 ```bash
+npm test            # includes the real SQL migrations, run in PGlite
+npm run lint
+npm run typecheck
 npm run build
-npm run preview
 ```
 
----
+The full launch guide, including the app stores and every setting, is in [LAUNCH.md](LAUNCH.md) (Hinglish).
 
-## 🧠 Modes Explained
-
-| Mode | Icon | What it does |
-|------|------|--------------|
-| **Chat** | 💬 | Concept explanation in Hinglish with analogies |
-| **Notes** | 📝 | Structured notes with headings & bullet points |
-| **Quiz** | ❓ | 5 MCQs with answers & one-line explanations |
-| **Study Plan** | 📅 | Timeline-based plan with daily breakdown |
-
-The selected mode is sent to the backend and dynamically modifies the system prompt.
-
----
-
-## 🧪 System Prompt
+## Project layout
 
 ```
-You are EduGenie AI, a smart study assistant. Explain everything in
-simple Hinglish, step-by-step, with examples and structured formatting.
+src/pages/              one file per page
+src/components/         chat, study, auth and UI components
+src/three/              the 3D genie and its lighting
+src/lib/                API clients, streaming parser, demo content
+supabase/functions/     chat, study-tools, demo-chat, delete-account
+supabase/migrations/    tables, row level security, limits, grading
 ```
 
----
+## Next
 
-## 🛠️ API Contract
+- Ask questions about your own PDF notes, with page numbers in the answer
+- Chat history saved to the account (today it stays in the browser)
 
-`POST /functions/v1/chat`
+## License
 
-```json
-{
-  "messages": [{ "role": "user", "content": "Explain DBMS normalization" }],
-  "mode": "notes",
-  "temperature": 0.5,
-  "topP": 0.9
-}
-```
-
-Returns a **Server-Sent Events** stream of OpenAI-compatible deltas.
-
----
-
-## 📜 License
-
-MIT — built with ❤️ for students.
+[MIT](LICENSE)
