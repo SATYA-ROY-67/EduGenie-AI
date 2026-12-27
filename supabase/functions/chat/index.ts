@@ -176,30 +176,40 @@ serve(async (req) => {
     const modeInstruction = MODE_PROMPTS[mode] ?? MODE_PROMPTS.chat;
     const systemPrompt = `${BASE_PROMPT}\n\n${modeInstruction}\n\n${languageInstruction(messages)}`;
 
-    // Prefer OpenRouter when configured; fall back to Lovable AI Gateway.
+    // Provider order: Groq (free tier) → OpenRouter → Lovable AI Gateway.
+    // CHAT_MODEL overrides the default model of whichever provider is used.
+    const GROQ_API_KEY = Deno.env.get("GROQ_API_KEY");
     const OPENROUTER_API_KEY = Deno.env.get("OPENROUTER_API_KEY");
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+    const CHAT_MODEL = Deno.env.get("CHAT_MODEL");
 
     let endpoint: string;
     let authHeader: string;
     let model: string;
     const extraHeaders: Record<string, string> = {};
+    const extraBody: Record<string, unknown> = {};
 
-    if (OPENROUTER_API_KEY) {
+    if (GROQ_API_KEY) {
+      endpoint = "https://api.groq.com/openai/v1/chat/completions";
+      authHeader = `Bearer ${GROQ_API_KEY}`;
+      model = CHAT_MODEL ?? "openai/gpt-oss-120b";
+      // gpt-oss models think before answering; keep it short so replies start fast.
+      if (model.startsWith("openai/gpt-oss")) extraBody.reasoning_effort = "low";
+    } else if (OPENROUTER_API_KEY) {
       endpoint = "https://openrouter.ai/api/v1/chat/completions";
       authHeader = `Bearer ${OPENROUTER_API_KEY}`;
-      model = "meta-llama/llama-3-8b-instruct";
+      model = CHAT_MODEL ?? "meta-llama/llama-3-8b-instruct";
       extraHeaders["HTTP-Referer"] = "https://edugenie.ai";
       extraHeaders["X-Title"] = "EduGenie AI";
     } else if (LOVABLE_API_KEY) {
       endpoint = "https://ai.gateway.lovable.dev/v1/chat/completions";
       authHeader = `Bearer ${LOVABLE_API_KEY}`;
-      model = "google/gemini-3-flash-preview";
+      model = CHAT_MODEL ?? "google/gemini-3-flash-preview";
     } else {
       await refund();
       return new Response(
         JSON.stringify({
-          error: "No AI provider configured. Set OPENROUTER_API_KEY or LOVABLE_API_KEY.",
+          error: "No AI provider configured. Set GROQ_API_KEY, OPENROUTER_API_KEY or LOVABLE_API_KEY.",
         }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
@@ -221,6 +231,7 @@ serve(async (req) => {
         stream: true,
         temperature,
         top_p: topP,
+        ...extraBody,
       }),
     });
 
