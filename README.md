@@ -13,7 +13,7 @@ EduGenie AI explains concepts in **simple Hinglish**, generates **structured not
 - 💬 **Multi-mode AI** — Chat, Notes, Quiz, and Study Plan modes
 - ⚡ **Real-time streaming** — Token-by-token typing effect
 - 📂 **Chat history** — Stored locally, switch between conversations instantly
-- 🔐 **Login + daily free limit** — Email or Google login, 20 free messages/day enforced on the server
+- 🔐 **Login + daily free limit** — Email or Google login, 50 free messages/day enforced on the server
 - 🎨 **Premium UI** — Gradient + glassmorphism design, fully responsive
 - 🧠 **Hinglish-first** — Friendly tutor personality with examples & analogies
 - 🛡️ **Graceful errors** — Rate limit, credit, and network fallbacks
@@ -89,7 +89,7 @@ OPENROUTER_API_KEY="sk-or-v1-..."
 
 ### 3b. Set up login and daily limits
 
-Students must log in to chat. Each free account gets **20 messages per day** (resets at midnight IST); a `pro` plan (500/day) is ready for the upcoming paid plan.
+Students must log in to chat. Each free account gets **50 messages per day** (resets at midnight IST); a `pro` plan (500/day) is ready for the upcoming paid plan.
 
 1. **Apply the database migration** in `supabase/migrations/` — either `supabase db push`, or paste the SQL file into Supabase Dashboard → SQL Editor and run it. It is safe to run more than once.
 2. **Redeploy the `chat` edge function** (`supabase functions deploy chat`). It uses the built-in `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` secrets, so nothing new to add.
