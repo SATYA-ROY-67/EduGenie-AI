@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useLocation } from "react-router-dom";
-import { motion } from "framer-motion";
-import { Loader2, Mail, Lock, Wand2 } from "lucide-react";
+import { Loader2, Mail, Lock } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { signInWithGoogle } from "@/lib/googleLogin";
+import GenieScene from "@/components/fx/GenieScene";
+import Icon3D, { type Icon3DName } from "@/components/fx/Icon3D";
+import { LegalLinks } from "@/components/legal/LegalLayout";
 import { emailRedirectUrl, isNativeApp } from "@/lib/platform";
 
 type AuthMode = "signin" | "signup";
@@ -15,6 +17,12 @@ const GoogleIcon = () => (
     <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.6 3.9-5.5 3.9-3.3 0-6-2.7-6-6.1s2.7-6.1 6-6.1c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.3 14.6 2.3 12 2.3 6.7 2.3 2.4 6.6 2.4 12s4.3 9.7 9.6 9.7c5.5 0 9.2-3.9 9.2-9.4 0-.6-.1-1.1-.2-1.6H12z" />
   </svg>
 );
+
+const TOOLS: { icon: Icon3DName; title: string; text: string; field: string }[] = [
+  { icon: "notes", title: "Notes jo samajh aaye", text: "Topic likho, headings aur examples ke saath saaf notes mil jayenge.", field: "field-peacock on-deep" },
+  { icon: "quiz", title: "Roz 10 sawaal", text: "Daily quiz do, har answer ki wajah Hinglish mein padho aur streak banao.", field: "field-gold" },
+  { icon: "plan", title: "Exam tak ka plan", text: "Exam date batao, din-wise plan ready. Bas roz ke tasks tick karte jao.", field: "field-rani" },
+];
 
 const Auth = () => {
   const { session, loading } = useAuth();
@@ -66,34 +74,39 @@ const Auth = () => {
   };
 
   return (
-    <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-background px-4">
-      {/* Background glow, same as the chat screen */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -top-32 left-1/2 h-[600px] w-[800px] -translate-x-1/2 rounded-full bg-primary/[0.06] blur-3xl" />
-        <div className="absolute bottom-0 right-0 h-[400px] w-[400px] rounded-full bg-accent/[0.06] blur-3xl" />
-      </div>
+    <div className="min-h-screen w-full overflow-x-clip bg-background">
+      <div className="field-peacock on-deep relative">
+        <div className="relative mx-auto grid max-w-[1240px] items-center gap-x-10 px-4 pb-14 pt-5 sm:px-8 lg:min-h-[min(100vh,860px)] lg:grid-cols-[minmax(0,1fr)_400px] lg:pb-10">
+          <section className="min-w-0 self-stretch lg:flex lg:flex-col">
+            <p className="flex items-center gap-2 font-display text-xl font-bold">
+              <Icon3D name="face" className="h-10 w-10" />
+              EduGenie AI
+            </p>
+            <h1 className="mt-5 max-w-[15ch] font-display text-[2.35rem] font-extrabold leading-[1.02] sm:text-5xl lg:mt-8 lg:text-6xl">
+              Doubt batao, genie samjhayega
+            </h1>
+            <p className="mt-3 max-w-[44ch] text-base text-muted-foreground sm:text-lg">
+              Concepts, notes, quiz aur exam plan. Sab kuch simple Hinglish mein, bilkul free.
+            </p>
+            <GenieScene floaters className="relative -mx-4 h-[290px] sm:h-[380px] lg:mx-0 lg:-mt-6 lg:h-auto lg:min-h-[400px] lg:flex-1" />
+          </section>
 
-      <motion.div
-        initial={{ opacity: 0, y: 24 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-        className="relative z-10 w-full max-w-sm"
-      >
-        <div className="mb-6 text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl gradient-primary shadow-glow">
-            <Wand2 className="h-7 w-7 text-primary-foreground" />
-          </div>
-          <h1 className="font-display text-2xl font-bold text-foreground">EduGenie AI</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {mode === "signin" ? "Welcome back! Chalo padhai shuru karein." : "Free account banao, roz free messages pao."}
-          </p>
-        </div>
-
-        <div className="rounded-2xl border bg-popover/80 p-5 shadow-sm backdrop-blur-xl">
+          <section className="relative z-10 mx-auto w-full max-w-[420px]" aria-label="Log in">
+            <div className="page-colours slab rounded-[1.75rem] p-5 sm:p-7">
+              {!checkEmail && (
+                <div className="mb-5">
+                  <h2 className="font-display text-2xl font-bold leading-tight">
+                    {mode === "signin" ? "Welcome back!" : "Free account banao"}
+                  </h2>
+                  <p className="text-sm text-muted-foreground">
+                    {mode === "signin" ? "Chalo padhai shuru karein." : "Roz free messages, koi card nahi chahiye."}
+                  </p>
+                </div>
+              )}
           {checkEmail ? (
             <div className="py-4 text-center">
-              <Mail className="mx-auto mb-3 h-8 w-8 text-primary" />
-              <h2 className="font-display text-base font-bold text-foreground">Check your email</h2>
+              <Icon3D name="chat" className="mx-auto mb-2 h-24 w-24" />
+              <h2 className="font-display text-xl font-bold text-foreground">Check your email</h2>
               <p className="mt-1 text-sm text-muted-foreground">
                 We sent a confirmation link to <span className="font-medium text-foreground">{email}</span>.
                 Open it to finish signing up.
@@ -103,7 +116,7 @@ const Auth = () => {
                   setCheckEmail(false);
                   setMode("signin");
                 }}
-                className="mt-4 text-xs font-medium text-primary hover:underline"
+                className="mt-4 text-sm font-semibold text-primary hover:underline"
               >
                 Back to login
               </button>
@@ -114,40 +127,42 @@ const Auth = () => {
                 type="button"
                 onClick={handleGoogle}
                 disabled={busy}
-                className="flex w-full items-center justify-center gap-2 rounded-xl border bg-background px-3 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-secondary disabled:opacity-50"
+                className="key flex h-12 w-full items-center justify-center gap-2.5 rounded-2xl px-3 font-semibold ring-1 ring-inset ring-border"
               >
                 <GoogleIcon />
                 Continue with Google
               </button>
 
-              <div className="my-4 flex items-center gap-3 text-[11px] uppercase tracking-wider text-muted-foreground">
+              <div className="my-4 flex items-center gap-3 text-sm text-muted-foreground">
                 <div className="h-px flex-1 bg-border" />
-                or
+                ya email se
                 <div className="h-px flex-1 bg-border" />
               </div>
 
               <form onSubmit={handleSubmit} className="space-y-3">
-                <label className="flex items-center gap-2 rounded-xl border bg-background px-3 py-2.5 focus-within:border-primary/40">
+                <label className="well flex h-12 items-center gap-2.5 rounded-2xl px-4">
                   <Mail className="h-4 w-4 text-muted-foreground" />
                   <input
                     type="email"
+                    aria-label="Email"
                     autoComplete="email"
                     placeholder="you@example.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+                    className="w-full bg-transparent text-base outline-none placeholder:text-muted-foreground"
                     required
                   />
                 </label>
-                <label className="flex items-center gap-2 rounded-xl border bg-background px-3 py-2.5 focus-within:border-primary/40">
+                <label className="well flex h-12 items-center gap-2.5 rounded-2xl px-4">
                   <Lock className="h-4 w-4 text-muted-foreground" />
                   <input
                     type="password"
+                    aria-label="Password"
                     autoComplete={mode === "signin" ? "current-password" : "new-password"}
                     placeholder="Password (min 6 characters)"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+                    className="w-full bg-transparent text-base outline-none placeholder:text-muted-foreground"
                     minLength={6}
                     required
                   />
@@ -155,32 +170,50 @@ const Auth = () => {
                 <button
                   type="submit"
                   disabled={busy}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl gradient-primary px-3 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90 disabled:opacity-50"
+                  className="key key-gold flex h-[3.25rem] w-full items-center justify-center gap-2 rounded-2xl px-3 font-display text-lg font-bold"
                 >
                   {busy && <Loader2 className="h-4 w-4 animate-spin" />}
                   {mode === "signin" ? "Log in" : "Create free account"}
                 </button>
               </form>
 
-              <p className="mt-4 text-center text-xs text-muted-foreground">
+              <p className="mt-4 text-center text-sm text-muted-foreground">
                 {mode === "signin" ? "New to EduGenie? " : "Already have an account? "}
                 <button
                   type="button"
                   onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
-                  className="font-medium text-primary hover:underline"
+                  className="font-semibold text-primary underline-offset-4 hover:underline"
                 >
                   {mode === "signin" ? "Create an account" : "Log in"}
                 </button>
               </p>
             </>
           )}
+            </div>
+            <p className="mt-6 text-center text-sm text-muted-foreground">
+              Continue karke aap hamari{" "}
+              <Link to="/terms" className="underline hover:text-foreground">Terms</Link> aur{" "}
+              <Link to="/privacy" className="underline hover:text-foreground">Privacy Policy</Link> se agree karte ho.
+            </p>
+          </section>
         </div>
-        <p className="mt-4 text-center text-[11px] leading-relaxed text-muted-foreground">
-          Continue karke aap hamari{" "}
-          <Link to="/terms" className="underline hover:text-foreground">Terms</Link> aur{" "}
-          <Link to="/privacy" className="underline hover:text-foreground">Privacy Policy</Link> se agree karte ho.
-        </p>
-      </motion.div>
+      </div>
+
+      <section className="mx-auto max-w-[1240px] px-4 py-14 sm:px-8 lg:py-20">
+        <h2 className="max-w-[18ch] font-display text-3xl font-extrabold leading-tight sm:text-4xl">
+          Padhai ke teen kaam, ek hi jagah
+        </h2>
+        <div className="mt-16 grid gap-x-6 gap-y-16 md:grid-cols-3">
+          {TOOLS.map((t) => (
+            <article key={t.icon} className={`field ${t.field} relative rounded-[1.75rem] px-6 pb-8 pt-28`}>
+              <Icon3D name={t.icon} className="pic-shadow absolute -top-10 left-5 h-36 w-36" />
+              <h3 className="font-display text-2xl font-bold leading-tight">{t.title}</h3>
+              <p className="mt-1.5 text-base text-muted-foreground">{t.text}</p>
+            </article>
+          ))}
+        </div>
+        <LegalLinks className="mt-14 justify-center" />
+      </section>
     </div>
   );
 };

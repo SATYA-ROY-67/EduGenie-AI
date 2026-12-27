@@ -11,34 +11,30 @@ interface StudyLayoutProps {
 }
 
 const tabClass = ({ isActive }: { isActive: boolean }) =>
-  `flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-    isActive ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+  `flex h-9 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-sm font-semibold transition-colors sm:px-4 ${
+    isActive ? "bg-gold text-gold-foreground" : "text-muted-foreground hover:text-foreground"
   }`;
 
 /** Shared shell for the Daily Quiz and Study Plan pages (same look as chat). */
 const StudyLayout = ({ children, usage, onUsageClick }: StudyLayoutProps) => (
   <div className="relative flex min-h-screen w-full flex-col bg-background">
-    <div className="pointer-events-none fixed inset-0 overflow-hidden">
-      <div className="absolute -top-32 left-1/2 h-[600px] w-[800px] -translate-x-1/2 rounded-full bg-primary/[0.04] blur-3xl" />
-      <div className="absolute bottom-0 right-0 h-[400px] w-[400px] rounded-full bg-accent/[0.04] blur-3xl" />
-    </div>
-
-    <header className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b bg-background/70 px-3 py-3 backdrop-blur-xl sm:px-5">
+    <header className="sticky top-0 z-20 flex items-center justify-between on-deep gap-2 bg-[hsl(187_84%_15%)] px-3 pb-2 pt-2.5 sm:px-5">
       <Link
         to="/"
-        className="flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+        className="key key-sm flex h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold"
+        aria-label="Back to chat"
       >
         <ArrowLeft className="h-4 w-4" />
         <span className="hidden sm:inline">Chat</span>
       </Link>
 
-      <nav className="flex items-center gap-1 rounded-xl bg-secondary p-1">
+      <nav className="well flex items-center gap-1.5 rounded-2xl p-1.5">
         <NavLink to="/quiz" className={tabClass}>
-          <Target className="h-3.5 w-3.5" />
+          <Target className="hidden h-4 w-4 sm:block" />
           Daily Quiz
         </NavLink>
         <NavLink to="/plan" className={tabClass}>
-          <CalendarCheck className="h-3.5 w-3.5" />
+          <CalendarCheck className="hidden h-4 w-4 sm:block" />
           Study Plan
         </NavLink>
       </nav>

@@ -1,7 +1,8 @@
 import { memo, useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { User, Sparkles, Wand2, Copy, Check, RotateCcw, Pencil, X, CornerDownLeft } from "lucide-react";
+import { Copy, Check, RotateCcw, Pencil, X, CornerDownLeft } from "lucide-react";
 import MarkdownMessage from "@/components/chat/MarkdownMessage";
+import Icon3D from "@/components/fx/Icon3D";
 import { copyText } from "@/lib/clipboard";
 
 export type Message = {
@@ -35,7 +36,7 @@ const ActionButton = ({
     onClick={onClick}
     title={label}
     aria-label={label}
-    className="flex h-7 items-center gap-1 rounded-lg px-2 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    className="flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
   >
     {children}
   </button>
@@ -79,34 +80,21 @@ const ChatMessage = ({ message, isStreaming, onRegenerate, onEdit, busy }: ChatM
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-      className={`group/msg px-4 py-6 ${isUser ? "" : "bg-card/50"}`}
+      className="group/msg px-4 py-4 sm:px-5"
     >
-      <div className="mx-auto max-w-3xl flex gap-4">
-        <div
-          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl shadow-sm ${
-            isUser
-              ? "gradient-primary text-primary-foreground"
-              : "mini-orb rounded-full text-white"
-          }`}
-        >
-          {isUser ? <User className="h-4 w-4" /> : <Wand2 className="h-4 w-4" />}
-        </div>
+      <div className={`mx-auto flex max-w-3xl gap-3 sm:gap-4 ${isUser ? "justify-end" : ""}`}>
+        {!isUser && (
+          <Icon3D
+            name="face"
+            className={`h-10 w-10 shrink-0 sm:h-12 sm:w-12 ${isStreaming ? "bob-fast" : ""}`}
+          />
+        )}
 
-        <div className="min-w-0 flex-1 pt-0.5">
-          <div className="mb-1.5 flex items-center gap-2">
-            <span className="text-xs font-semibold text-foreground">
-              {isUser ? "You" : "EduGenie AI"}
-            </span>
-            {!isUser && (
-              <span className="flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">
-                <Sparkles className="h-2.5 w-2.5" />
-                AI
-              </span>
-            )}
-          </div>
+        <div className={`min-w-0 ${isUser ? `max-w-[88%] sm:max-w-[80%] ${editing ? "flex-1" : ""}` : "flex-1 pt-1"}`}>
+          <span className="sr-only">{isUser ? "You said:" : "EduGenie said:"}</span>
 
           {isUser && editing ? (
-            <div className="rounded-xl border border-primary/30 bg-popover p-2 shadow-sm">
+            <div className="slab rounded-3xl p-3">
               <textarea
                 ref={editRef}
                 value={draft}
@@ -121,7 +109,7 @@ const ChatMessage = ({ message, isStreaming, onRegenerate, onEdit, busy }: ChatM
                   }
                 }}
                 rows={1}
-                className="w-full resize-none bg-transparent px-2 py-1 text-sm outline-none"
+                className="w-full resize-none bg-transparent px-2 py-1 text-base outline-none"
               />
               <div className="mt-1 flex justify-end gap-1.5">
                 <button
@@ -129,21 +117,21 @@ const ChatMessage = ({ message, isStreaming, onRegenerate, onEdit, busy }: ChatM
                     setEditing(false);
                     setDraft(message.content);
                   }}
-                  className="flex h-7 items-center gap-1 rounded-lg bg-secondary px-2.5 text-[11px] font-medium text-secondary-foreground hover:bg-secondary/80"
+                  className="key key-sm flex h-9 items-center gap-1 rounded-xl px-3 text-sm font-medium"
                 >
                   <X className="h-3 w-3" /> Cancel
                 </button>
                 <button
                   onClick={submitEdit}
                   disabled={!draft.trim()}
-                  className="flex h-7 items-center gap-1 rounded-lg gradient-primary px-2.5 text-[11px] font-semibold text-primary-foreground disabled:opacity-40"
+                  className="key key-sm key-gold flex h-9 items-center gap-1 rounded-xl px-3 text-sm font-semibold"
                 >
                   <CornerDownLeft className="h-3 w-3" /> Send again
                 </button>
               </div>
             </div>
           ) : isUser ? (
-            <p className="whitespace-pre-wrap break-words text-sm leading-7 text-foreground sm:text-[15px]">
+            <p className="field field-peacock whitespace-pre-wrap break-words rounded-3xl rounded-br-lg px-5 pb-3.5 pt-2.5 text-base leading-relaxed text-white">
               {message.content}
             </p>
           ) : (
@@ -159,15 +147,15 @@ const ChatMessage = ({ message, isStreaming, onRegenerate, onEdit, busy }: ChatM
                         key={delay}
                         animate={{ scale: [1, 1.3, 1], opacity: [0.5, 1, 0.5] }}
                         transition={{ repeat: Infinity, duration: 0.8, delay }}
-                        className="h-2 w-2 rounded-full bg-primary/60"
+                        className="h-2 w-2 rounded-full bg-primary"
                       />
                     ))}
                   </div>
-                  <span className="text-xs text-muted-foreground">Soch raha hoon…</span>
+                  <span className="text-base text-muted-foreground">Soch raha hoon…</span>
                 </div>
               )}
               {message.stopped && !isStreaming && (
-                <p className="mt-2 text-[11px] italic text-muted-foreground">
+                <p className="mt-2 text-sm italic text-muted-foreground">
                   Answer beech mein rok diya gaya.
                 </p>
               )}
@@ -176,14 +164,14 @@ const ChatMessage = ({ message, isStreaming, onRegenerate, onEdit, busy }: ChatM
 
           {showActions && (
             <div
-              className={`-ml-2 mt-2 flex items-center gap-0.5 transition-opacity ${
+              className={`mt-2 flex items-center gap-0.5 transition-opacity ${
                 isUser
-                  ? "opacity-100 sm:opacity-0 sm:group-hover/msg:opacity-100 sm:focus-within:opacity-100"
-                  : "opacity-100"
+                  ? "justify-end opacity-100 sm:opacity-0 sm:group-hover/msg:opacity-100 sm:focus-within:opacity-100"
+                  : "-ml-2.5 opacity-100"
               }`}
             >
               <ActionButton onClick={onCopy} label={copied ? "Copied" : "Copy"}>
-                {copied ? <Check className="h-3.5 w-3.5 text-accent" /> : <Copy className="h-3.5 w-3.5" />}
+                {copied ? <Check className="h-3.5 w-3.5 text-success" /> : <Copy className="h-3.5 w-3.5" />}
                 <span className="hidden sm:inline">{copied ? "Copied" : "Copy"}</span>
               </ActionButton>
               {isUser && onEdit && (

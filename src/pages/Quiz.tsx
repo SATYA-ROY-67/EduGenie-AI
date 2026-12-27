@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
@@ -6,18 +6,17 @@ import {
   ArrowRight,
   Check,
   CheckCircle2,
-  Flame,
   Loader2,
   RotateCcw,
   Sparkles,
-  Target,
   Trash2,
-  Trophy,
   XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
 import StudyLayout from "@/components/study/StudyLayout";
+import StudyHero from "@/components/study/StudyHero";
 import SubjectPicker from "@/components/study/SubjectPicker";
+import Icon3D, { type Icon3DName } from "@/components/fx/Icon3D";
 import LimitReachedDialog from "@/components/usage/LimitReachedDialog";
 import { Progress } from "@/components/ui/progress";
 import { useUsage } from "@/hooks/useUsage";
@@ -183,38 +182,37 @@ const Quiz = () => {
 
       {view.name === "home" && (
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
-          <div>
-            <h1 className="font-display text-2xl font-bold text-foreground">
-              Daily <span className="gradient-text">Quiz</span>
-            </h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Roz 10 MCQ, Hinglish explanations ke saath. Streak mat todna! 🔥
-            </p>
-          </div>
+          <StudyHero
+            field="field-gold"
+            icon="quiz"
+            title="Daily Quiz"
+            text="Roz 10 MCQ, Hinglish explanations ke saath. Streak mat todna!"
+          />
 
           {/* Stats */}
-          <div className="grid grid-cols-3 gap-2 sm:gap-3">
+          <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
             <StatCard
-              icon={<Flame className="h-4 w-4" />}
+              icon="flame"
               label="Streak"
               value={stats ? `${stats.current_streak} din` : "–"}
               hint={stats ? `Best: ${stats.best_streak}` : undefined}
               highlight={!!stats && stats.done_today > 0}
             />
-            <StatCard icon={<Target className="h-4 w-4" />} label="Quizzes" value={stats ? String(stats.total_quizzes) : "–"} />
-            <StatCard icon={<Trophy className="h-4 w-4" />} label="Avg score" value={stats ? `${stats.avg_percent}%` : "–"} />
+            <StatCard icon="quiz" label="Quizzes" value={stats ? String(stats.total_quizzes) : "–"} />
+            <StatCard icon="trophy" label="Avg score" value={stats ? `${stats.avg_percent}%` : "–"} />
           </div>
 
           {stats && stats.done_today === 0 && stats.current_streak > 0 && (
-            <div className="rounded-xl border border-accent/30 bg-accent/5 px-3 py-2 text-xs text-foreground">
-              🔥 Aaj ka quiz abhi baaki hai. {stats.current_streak} din ki streak bachao!
+            <div className="slab flex items-center gap-3 rounded-2xl px-4 py-2.5 font-medium">
+              <Icon3D name="flame" className="h-10 w-10 shrink-0" />
+              Aaj ka quiz abhi baaki hai. {stats.current_streak} din ki streak bachao!
             </div>
           )}
 
           {/* New quiz */}
-          <section className="space-y-4 rounded-2xl border bg-popover/80 p-4 shadow-sm backdrop-blur-xl sm:p-5">
+          <section className="slab space-y-4 rounded-3xl p-4 sm:p-6">
             <div>
-              <h2 className="font-display text-sm font-bold text-foreground">Subject choose karo</h2>
+              <h2 className="font-display text-xl font-bold">Subject choose karo</h2>
             </div>
             <SubjectPicker value={subject} onChange={setSubject} />
 
@@ -225,17 +223,16 @@ const Quiz = () => {
                 placeholder="Topic (optional), e.g. Linked List, Normalization"
                 value={topic}
                 onChange={(e) => setTopic(e.target.value)}
-                className="w-full rounded-xl border bg-background px-3 py-2.5 text-sm outline-none placeholder:text-muted-foreground focus:border-primary/40"
+                className="well h-12 w-full rounded-2xl px-4 text-base outline-none placeholder:text-muted-foreground"
               />
-              <div className="flex rounded-xl bg-secondary p-1">
+              <div className="well flex gap-1.5 rounded-2xl p-1.5">
                 {DIFFICULTIES.map((d) => (
                   <button
                     key={d.id}
                     type="button"
+                    aria-pressed={difficulty === d.id}
                     onClick={() => setDifficulty(d.id)}
-                    className={`flex-1 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                      difficulty === d.id ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"
-                    }`}
+                    className={`key key-sm h-9 flex-1 rounded-xl px-3 text-sm font-semibold ${difficulty === d.id ? "key-primary" : ""}`}
                   >
                     {d.label}
                   </button>
@@ -246,7 +243,7 @@ const Quiz = () => {
             <button
               onClick={handleGenerate}
               disabled={generating}
-              className="flex w-full items-center justify-center gap-2 rounded-xl gradient-primary px-3 py-3 text-sm font-semibold text-primary-foreground shadow-glow transition-opacity hover:opacity-90 disabled:opacity-60"
+              className="key key-gold flex h-[3.25rem] w-full items-center justify-center gap-2 rounded-2xl px-3 font-display text-lg font-bold"
             >
               {generating ? (
                 <>
@@ -262,7 +259,7 @@ const Quiz = () => {
 
           {/* History */}
           <section>
-            <h2 className="mb-2 px-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <h2 className="mb-3 px-1 font-display text-xl font-bold">
               Pichhle quizzes
             </h2>
             {loadingHistory ? (
@@ -270,27 +267,27 @@ const Quiz = () => {
                 <Loader2 className="h-5 w-5 animate-spin text-primary" />
               </div>
             ) : history.length === 0 ? (
-              <p className="rounded-xl border border-dashed px-3 py-6 text-center text-xs text-muted-foreground">
+              <p className="rounded-2xl border-2 border-dashed px-3 py-6 text-center text-sm text-muted-foreground">
                 Abhi tak koi quiz nahi. Pehla quiz upar se shuru karo!
               </p>
             ) : (
-              <ul className="space-y-1.5">
+              <ul className="space-y-3">
                 {history.map((q) => (
-                  <li key={q.id} className="group flex items-center gap-2 rounded-xl border bg-background/60 px-3 py-2.5">
+                  <li key={q.id} className="slab group flex items-center gap-2 rounded-2xl px-3 py-2.5">
                     <button onClick={() => openPast(q)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
                       <div
-                        className={`flex h-9 w-12 shrink-0 items-center justify-center rounded-lg text-xs font-bold tabular-nums ${
-                          q.status === "completed" ? "bg-primary/10 text-primary" : "bg-accent/10 text-accent"
+                        className={`flex h-10 min-w-16 shrink-0 items-center justify-center rounded-xl px-2 text-sm font-bold tabular-nums ${
+                          q.status === "completed" ? "bg-primary/10 text-primary" : "bg-gold text-gold-foreground"
                         }`}
                       >
                         {q.status === "completed" ? `${q.score}/${q.total}` : "Resume"}
                       </div>
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-foreground">
+                        <p className="truncate font-semibold">
                           {q.subject}
                           {q.topic ? ` · ${q.topic}` : ""}
                         </p>
-                        <p className="text-[11px] capitalize text-muted-foreground">
+                        <p className="text-sm capitalize text-muted-foreground">
                           {new Date(`${q.quiz_date}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" })} ·{" "}
                           {q.difficulty}
                         </p>
@@ -350,23 +347,19 @@ const StatCard = ({
   hint,
   highlight,
 }: {
-  icon: ReactNode;
+  icon: Icon3DName;
   label: string;
   value: string;
   hint?: string;
   highlight?: boolean;
 }) => (
-  <div
-    className={`rounded-2xl border p-3 backdrop-blur-xl ${
-      highlight ? "border-accent/40 bg-accent/5" : "bg-popover/80"
-    }`}
-  >
-    <div className={`flex items-center gap-1.5 text-[11px] font-medium ${highlight ? "text-accent" : "text-muted-foreground"}`}>
-      {icon}
-      {label}
+  <div className={`slab flex flex-col items-start gap-x-3 rounded-3xl p-3 sm:flex-row sm:items-center sm:p-4 ${highlight ? "ring-2 ring-inset ring-gold" : ""}`}>
+    <Icon3D name={icon} className="h-12 w-12 shrink-0 sm:h-16 sm:w-16" />
+    <div className="min-w-0">
+      <p className="font-display text-xl font-extrabold leading-tight tabular-nums sm:text-2xl">{value}</p>
+      <p className="text-sm leading-tight text-muted-foreground">{label}</p>
+      {hint && <p className="text-sm leading-tight text-muted-foreground">{hint}</p>}
     </div>
-    <p className="mt-1 font-display text-lg font-bold tabular-nums text-foreground sm:text-xl">{value}</p>
-    {hint && <p className="text-[10px] text-muted-foreground">{hint}</p>}
   </div>
 );
 
@@ -395,23 +388,23 @@ const PlayView = ({ quiz, current, setCurrent, answers, setAnswers, submitting, 
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3">
-        <button onClick={onExit} className="text-xs font-medium text-muted-foreground hover:text-foreground">
+        <button onClick={onExit} className="text-sm font-medium text-muted-foreground hover:text-foreground">
           ← Baad mein karunga
         </button>
-        <p className="truncate text-xs text-muted-foreground">
+        <p className="truncate text-sm text-muted-foreground">
           {quiz.subject}
           {quiz.topic ? ` · ${quiz.topic}` : ""} · <span className="capitalize">{quiz.difficulty}</span>
         </p>
       </div>
 
       <div className="space-y-1.5">
-        <div className="flex justify-between text-[11px] font-medium text-muted-foreground">
+        <div className="flex justify-between text-sm font-medium text-muted-foreground">
           <span>
             Question {current + 1} / {quiz.total}
           </span>
           <span>{answered} answered</span>
         </div>
-        <Progress value={((current + 1) / quiz.total) * 100} className="h-1.5" />
+        <Progress value={((current + 1) / quiz.total) * 100} className="h-3" />
       </div>
 
       <motion.div
@@ -419,25 +412,24 @@ const PlayView = ({ quiz, current, setCurrent, answers, setAnswers, submitting, 
         initial={{ opacity: 0, x: 16 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ duration: 0.2 }}
-        className="rounded-2xl border bg-popover/80 p-4 shadow-sm backdrop-blur-xl sm:p-5"
+        className="slab rounded-3xl p-4 sm:p-7"
       >
-        <h2 className="whitespace-pre-wrap text-base font-semibold leading-relaxed text-foreground">{q.q}</h2>
-        <div className="mt-4 space-y-2">
+        <h2 className="whitespace-pre-wrap font-display text-xl font-bold leading-snug sm:text-2xl">{q.q}</h2>
+        <div className="mt-5 space-y-2.5">
           {q.options.map((opt, i) => {
             const selected = answers[current] === i;
             return (
               <button
                 key={i}
+                aria-pressed={selected}
                 onClick={() => choose(i)}
-                className={`flex w-full items-start gap-3 rounded-xl border px-3 py-3 text-left text-sm transition-colors ${
-                  selected
-                    ? "border-primary bg-primary/10 text-foreground"
-                    : "bg-background hover:border-primary/40"
+                className={`key flex w-full items-start gap-3 rounded-2xl px-3 py-3 text-left text-base font-medium ring-1 ring-inset ${
+                  selected ? "key-primary ring-transparent" : "ring-border"
                 }`}
               >
                 <span
-                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-xs font-bold ${
-                    selected ? "gradient-primary text-primary-foreground" : "bg-secondary text-secondary-foreground"
+                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-sm font-bold ${
+                    selected ? "bg-gold text-gold-foreground" : "bg-secondary text-secondary-foreground"
                   }`}
                 >
                   {LETTERS[i]}
@@ -456,11 +448,11 @@ const PlayView = ({ quiz, current, setCurrent, answers, setAnswers, submitting, 
             key={i}
             onClick={() => setCurrent(i)}
             aria-label={`Question ${i + 1}`}
-            className={`h-7 w-7 rounded-lg text-[11px] font-semibold transition-colors ${
+            className={`h-9 w-9 rounded-xl text-sm font-semibold transition-colors ${
               i === current
-                ? "gradient-primary text-primary-foreground"
+                ? "bg-gold text-gold-foreground"
                 : answers[i] !== null
-                  ? "bg-primary/15 text-primary"
+                  ? "bg-primary text-primary-foreground"
                   : "bg-secondary text-muted-foreground"
             }`}
           >
@@ -473,7 +465,8 @@ const PlayView = ({ quiz, current, setCurrent, answers, setAnswers, submitting, 
         <button
           onClick={() => setCurrent(Math.max(0, current - 1))}
           disabled={current === 0}
-          className="flex items-center gap-1.5 rounded-xl bg-secondary px-4 py-2.5 text-sm font-medium text-secondary-foreground transition-colors hover:bg-secondary/80 disabled:opacity-40"
+          className="key flex h-[3.25rem] items-center rounded-2xl px-5"
+          aria-label="Previous question"
         >
           <ArrowLeft className="h-4 w-4" />
         </button>
@@ -481,7 +474,7 @@ const PlayView = ({ quiz, current, setCurrent, answers, setAnswers, submitting, 
           <button
             onClick={onSubmit}
             disabled={submitting}
-            className="flex flex-1 items-center justify-center gap-2 rounded-xl gradient-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-glow transition-opacity hover:opacity-90 disabled:opacity-60"
+            className="key key-gold flex h-[3.25rem] flex-1 items-center justify-center gap-2 rounded-2xl px-3 font-display text-lg font-bold"
           >
             {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
             Submit quiz
@@ -489,7 +482,7 @@ const PlayView = ({ quiz, current, setCurrent, answers, setAnswers, submitting, 
         ) : (
           <button
             onClick={() => setCurrent(current + 1)}
-            className="flex flex-1 items-center justify-center gap-2 rounded-xl gradient-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+            className="key key-gold flex h-[3.25rem] flex-1 items-center justify-center gap-2 rounded-2xl px-3 font-display text-lg font-bold"
           >
             Next <ArrowRight className="h-4 w-4" />
           </button>
@@ -512,19 +505,19 @@ const ResultView = ({ quiz, answers, answerKey, score, streak, onHome }: ResultV
   const pct = Math.round((score / quiz.total) * 100);
   return (
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="space-y-5">
-      <div className="rounded-2xl border bg-popover/80 p-5 text-center shadow-sm backdrop-blur-xl">
-        <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl gradient-primary shadow-glow">
-          <Trophy className="h-7 w-7 text-primary-foreground" />
-        </div>
-        <p className="font-display text-3xl font-bold tabular-nums text-foreground">
+      <div className="field field-gold mt-6 flex flex-col items-center gap-x-8 rounded-[2rem] p-6 pb-8 text-center sm:flex-row sm:px-10 sm:text-left">
+        <Icon3D name={pct >= 40 ? "trophy" : "books"} className="bob pic-shadow -mt-10 h-44 w-44 shrink-0" />
+        <div>
+        <p className="font-display text-6xl font-extrabold leading-none tabular-nums">
           {score}/{quiz.total}
         </p>
-        <p className="mt-1 text-sm text-muted-foreground">{scoreLine(pct)}</p>
+        <p className="mt-1 text-lg font-medium text-muted-foreground">{scoreLine(pct)}</p>
         {streak > 0 && (
-          <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-accent/10 px-3 py-1 text-xs font-semibold text-accent">
-            <Flame className="h-3.5 w-3.5" /> {streak} din ki streak
+          <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/50 py-1 pl-1.5 pr-3.5 text-sm font-semibold">
+            <Icon3D name="flame" className="h-7 w-7" /> {streak} din ki streak
           </p>
         )}
+        </div>
       </div>
 
       <div className="space-y-3">
@@ -533,27 +526,27 @@ const ResultView = ({ quiz, answers, answerKey, score, streak, onHome }: ResultV
           const chosen = answers[i];
           const right = k && chosen === k.correct;
           return (
-            <div key={i} className="rounded-2xl border bg-popover/80 p-4 backdrop-blur-xl">
+            <div key={i} className="slab rounded-3xl p-4 sm:p-5">
               <div className="flex items-start gap-2">
                 {right ? (
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success" />
                 ) : (
-                  <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
+                  <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
                 )}
-                <p className="whitespace-pre-wrap text-sm font-semibold text-foreground">
+                <p className="whitespace-pre-wrap text-base font-semibold">
                   {i + 1}. {q.q}
                 </p>
               </div>
-              <div className="mt-3 space-y-1.5 pl-6">
+              <div className="mt-3 space-y-1.5 sm:pl-7">
                 {q.options.map((opt, j) => {
                   const isCorrect = k?.correct === j;
                   const isChosen = chosen === j;
                   return (
                     <div
                       key={j}
-                      className={`rounded-lg px-2.5 py-1.5 text-xs ${
+                      className={`rounded-xl px-3 py-1.5 text-sm ${
                         isCorrect
-                          ? "bg-accent/10 font-medium text-foreground"
+                          ? "bg-success/15 font-semibold text-foreground"
                           : isChosen
                             ? "bg-destructive/10 text-foreground line-through decoration-destructive/50"
                             : "text-muted-foreground"
@@ -564,10 +557,10 @@ const ResultView = ({ quiz, answers, answerKey, score, streak, onHome }: ResultV
                     </div>
                   );
                 })}
-                {chosen === null && <p className="text-[11px] italic text-muted-foreground">Skip kiya tha</p>}
+                {chosen === null && <p className="text-sm italic text-muted-foreground">Skip kiya tha</p>}
                 {k?.explanation && (
-                  <p className="mt-2 rounded-lg bg-secondary px-2.5 py-2 text-xs leading-relaxed text-secondary-foreground">
-                    💡 {k.explanation}
+                  <p className="mt-2 rounded-xl bg-secondary px-3 py-2 text-sm leading-relaxed text-secondary-foreground">
+                    {k.explanation}
                   </p>
                 )}
               </div>
@@ -578,7 +571,7 @@ const ResultView = ({ quiz, answers, answerKey, score, streak, onHome }: ResultV
 
       <button
         onClick={onHome}
-        className="flex w-full items-center justify-center gap-2 rounded-xl gradient-primary px-3 py-3 text-sm font-semibold text-primary-foreground shadow-glow transition-opacity hover:opacity-90"
+        className="key key-gold flex h-[3.25rem] w-full items-center justify-center gap-2 rounded-2xl px-3 font-display text-lg font-bold"
       >
         <RotateCcw className="h-4 w-4" /> Ek aur quiz
       </button>

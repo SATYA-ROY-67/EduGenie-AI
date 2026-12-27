@@ -19,18 +19,18 @@ const AccountFooter = ({ plan }: { plan?: string }) => {
   const label = user.email ?? user.user_metadata?.full_name ?? "Signed in";
 
   return (
-    <div className="mb-3 flex items-center gap-2 rounded-xl bg-sidebar-accent/60 px-2.5 py-2">
+    <div className="mb-3 flex items-center gap-2 rounded-xl bg-secondary/60 px-2.5 py-2">
       <DropdownMenu>
         <DropdownMenuTrigger
           className="flex min-w-0 flex-1 items-center gap-2 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
           aria-label="Account menu"
         >
-          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg gradient-primary text-xs font-bold uppercase text-primary-foreground">
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary text-xs font-bold uppercase text-primary-foreground">
             {String(label).charAt(0)}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-xs font-medium text-sidebar-foreground">{label}</p>
-            <p className="text-[10px] uppercase tracking-wider text-muted-foreground">
+            <p className="truncate text-sm font-medium">{label}</p>
+            <p className="text-xs text-muted-foreground">
               {plan === "pro" ? "Pro plan" : "Free plan"}
             </p>
           </div>

@@ -1,21 +1,21 @@
 import { Link } from "react-router-dom";
-import { CalendarCheck, Target } from "lucide-react";
+import Icon3D from "@/components/fx/Icon3D";
 
 /** Sidebar shortcuts to the Daily Quiz and Study Plan pages. */
 const StudyToolsNav = () => (
-  <div className="mb-3 grid grid-cols-2 gap-2">
+  <div className="mb-2 grid grid-cols-2 gap-2.5">
     <Link
       to="/quiz"
-      className="flex items-center justify-center gap-1.5 rounded-xl border bg-background/60 px-2 py-2 text-xs font-semibold text-sidebar-foreground transition-colors hover:border-primary/40 hover:text-primary"
+      className="key flex flex-col items-center rounded-2xl px-2 pb-1.5 pt-2 text-sm font-semibold"
     >
-      <Target className="h-3.5 w-3.5 text-primary" />
+      <Icon3D name="quiz" className="h-11 w-11" />
       Daily Quiz
     </Link>
     <Link
       to="/plan"
-      className="flex items-center justify-center gap-1.5 rounded-xl border bg-background/60 px-2 py-2 text-xs font-semibold text-sidebar-foreground transition-colors hover:border-primary/40 hover:text-primary"
+      className="key flex flex-col items-center rounded-2xl px-2 pb-1.5 pt-2 text-sm font-semibold"
     >
-      <CalendarCheck className="h-3.5 w-3.5 text-accent" />
+      <Icon3D name="plan" className="h-11 w-11" />
       Study Plan
     </Link>
   </div>

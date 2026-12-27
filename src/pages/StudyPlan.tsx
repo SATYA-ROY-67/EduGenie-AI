@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { CalendarCheck, CalendarDays, Check, Clock, Loader2, Plus, Sparkles, Trash2 } from "lucide-react";
+import { CalendarDays, Check, Clock, Loader2, Plus, Sparkles, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import StudyLayout from "@/components/study/StudyLayout";
+import StudyHero from "@/components/study/StudyHero";
 import SubjectPicker from "@/components/study/SubjectPicker";
 import LimitReachedDialog from "@/components/usage/LimitReachedDialog";
 import { Progress } from "@/components/ui/progress";
@@ -136,31 +137,31 @@ const StudyPlan = () => {
       <LimitReachedDialog open={limitOpen} onOpenChange={setLimitOpen} usage={usage} />
 
       <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
-        <div className="flex items-end justify-between gap-3">
-          <div>
-            <h1 className="font-display text-2xl font-bold text-foreground">
-              Study <span className="gradient-text">Plan</span>
-            </h1>
-            <p className="mt-1 text-sm text-muted-foreground">Exam date batao, EduGenie din-wise plan bana dega.</p>
-          </div>
-          {!showForm && (
-            <button
-              onClick={() => setShowForm(true)}
-              className="flex shrink-0 items-center gap-1.5 rounded-xl bg-secondary px-3 py-2 text-xs font-semibold text-secondary-foreground transition-colors hover:bg-secondary/80"
-            >
-              <Plus className="h-3.5 w-3.5" /> New plan
-            </button>
-          )}
-        </div>
+        <StudyHero
+          field="field-rani"
+          icon="plan"
+          title="Study Plan"
+          text="Exam date batao, EduGenie din-wise plan bana dega."
+          action={
+            !showForm && (
+              <button
+                onClick={() => setShowForm(true)}
+                className="key key-gold flex h-10 items-center gap-1.5 rounded-xl px-4 text-sm font-semibold"
+              >
+                <Plus className="h-4 w-4" /> New plan
+              </button>
+            )
+          }
+        />
 
         {showForm && (
-          <section className="space-y-4 rounded-2xl border bg-popover/80 p-4 shadow-sm backdrop-blur-xl sm:p-5">
-            <h2 className="font-display text-sm font-bold text-foreground">Kis subject ka plan chahiye?</h2>
+          <section className="slab space-y-4 rounded-3xl p-4 sm:p-6">
+            <h2 className="font-display text-xl font-bold">Kis subject ka plan chahiye?</h2>
             <SubjectPicker value={subject} onChange={setSubject} />
 
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="space-y-1.5">
-                <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                <span className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
                   <CalendarDays className="h-3.5 w-3.5" /> Exam date (optional)
                 </span>
                 <input
@@ -168,12 +169,12 @@ const StudyPlan = () => {
                   min={minDate}
                   value={examDate}
                   onChange={(e) => setExamDate(e.target.value)}
-                  className="w-full rounded-xl border bg-background px-3 py-2.5 text-sm outline-none focus:border-primary/40"
+                  className="well h-12 w-full rounded-2xl px-4 text-base outline-none"
                 />
-                <span className="block text-[10px] text-muted-foreground">Khaali chhodo toh 7 din ka plan banega (max 30 din).</span>
+                <span className="block text-sm leading-snug text-muted-foreground">Khaali chhodo toh 7 din ka plan banega (max 30 din).</span>
               </label>
               <label className="space-y-1.5">
-                <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                <span className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
                   <Clock className="h-3.5 w-3.5" /> Roz kitne ghante? <b className="text-foreground">{hours}h</b>
                 </span>
                 <input
@@ -188,15 +189,14 @@ const StudyPlan = () => {
               </label>
             </div>
 
-            <div className="flex rounded-xl bg-secondary p-1">
+            <div className="well flex gap-1.5 rounded-2xl p-1.5">
               {LEVELS.map((l) => (
                 <button
                   key={l.id}
                   type="button"
+                  aria-pressed={level === l.id}
                   onClick={() => setLevel(l.id)}
-                  className={`flex-1 rounded-lg px-2 py-1.5 text-xs font-semibold transition-colors ${
-                    level === l.id ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"
-                  }`}
+                  className={`key key-sm min-h-10 flex-1 rounded-xl px-1.5 text-sm leading-tight font-semibold ${level === l.id ? "key-primary" : ""}`}
                 >
                   {l.label}
                 </button>
@@ -209,14 +209,15 @@ const StudyPlan = () => {
               placeholder="Weak topics ya goal (optional), e.g. Trees aur Graphs weak hain, MTE mein 20+ chahiye"
               value={goal}
               onChange={(e) => setGoal(e.target.value)}
-              className="w-full resize-none rounded-xl border bg-background px-3 py-2.5 text-sm outline-none placeholder:text-muted-foreground focus:border-primary/40"
+              className="well w-full resize-none rounded-2xl px-4 py-3 text-base outline-none placeholder:text-muted-foreground"
+              aria-label="Goal"
             />
 
             <div className="flex gap-2">
               {plans.length > 0 && (
                 <button
                   onClick={() => setShowForm(false)}
-                  className="rounded-xl bg-secondary px-4 py-3 text-sm font-medium text-secondary-foreground hover:bg-secondary/80"
+                  className="key h-[3.25rem] rounded-2xl px-5 font-semibold"
                 >
                   Cancel
                 </button>
@@ -224,7 +225,7 @@ const StudyPlan = () => {
               <button
                 onClick={handleGenerate}
                 disabled={generating}
-                className="flex flex-1 items-center justify-center gap-2 rounded-xl gradient-primary px-3 py-3 text-sm font-semibold text-primary-foreground shadow-glow transition-opacity hover:opacity-90 disabled:opacity-60"
+                className="key key-gold flex h-[3.25rem] flex-1 items-center justify-center gap-2 rounded-2xl px-3 font-display text-lg font-bold"
               >
                 {generating ? (
                   <>
@@ -247,16 +248,13 @@ const StudyPlan = () => {
         ) : (
           <>
             {plans.length > 1 && (
-              <div className="flex gap-1.5 overflow-x-auto pb-1">
+              <div className="flex gap-2 overflow-x-auto px-1 pb-3 pt-1">
                 {plans.map((p) => (
                   <button
                     key={p.id}
+                    aria-pressed={p.id === activeId}
                     onClick={() => setActiveId(p.id)}
-                    className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
-                      p.id === activeId
-                        ? "border-primary bg-primary/10 text-primary"
-                        : "bg-background text-muted-foreground hover:text-foreground"
-                    }`}
+                    className={`key key-sm shrink-0 rounded-xl px-3.5 py-1.5 text-sm font-medium ${p.id === activeId ? "key-primary" : ""}`}
                   >
                     {p.title}
                   </button>
@@ -287,11 +285,11 @@ const PlanView = ({
 
   return (
     <div className="space-y-4">
-      <div className="rounded-2xl border bg-popover/80 p-4 shadow-sm backdrop-blur-xl sm:p-5">
+      <div className="slab rounded-3xl p-5 sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="font-display text-lg font-bold text-foreground">{plan.title}</h2>
-            <p className="mt-0.5 text-xs text-muted-foreground">
+            <h2 className="font-display text-2xl font-bold leading-tight">{plan.title}</h2>
+            <p className="mt-0.5 text-sm text-muted-foreground">
               {days.length} din · {plan.hours_per_day}h/day
               {plan.exam_date &&
                 ` · Exam ${new Date(`${plan.exam_date}T00:00:00`).toLocaleDateString(undefined, {
@@ -308,40 +306,38 @@ const PlanView = ({
             <Trash2 className="h-4 w-4" />
           </button>
         </div>
-        {plan.plan?.summary && <p className="mt-3 text-sm leading-relaxed text-foreground/90">{plan.plan.summary}</p>}
+        {plan.plan?.summary && <p className="mt-3 text-base leading-relaxed">{plan.plan.summary}</p>}
         <div className="mt-4 space-y-1.5">
-          <div className="flex justify-between text-[11px] font-medium text-muted-foreground">
+          <div className="flex justify-between text-sm font-medium text-muted-foreground">
             <span>Progress</span>
             <span className="tabular-nums">
               {done}/{totalTasks} tasks · {pct}%
             </span>
           </div>
-          <Progress value={pct} className="h-1.5" />
+          <Progress value={pct} className="h-3.5" />
         </div>
       </div>
 
-      <ol className="space-y-2.5">
+      <ol className="space-y-4">
         {days.map((d) => {
           const keys = d.tasks.map((_, i) => taskKey(d.day, i));
           const dayDone = keys.every((k) => plan.completed_tasks?.includes(k));
           return (
             <li
               key={d.day}
-              className={`rounded-2xl border p-4 backdrop-blur-xl transition-colors ${
-                dayDone ? "border-accent/30 bg-accent/5" : "bg-popover/80"
-              }`}
+              className={`slab rounded-3xl p-4 sm:p-5`}
             >
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-3">
                 <span
-                  className={`flex h-7 shrink-0 items-center justify-center rounded-lg px-2 text-[11px] font-bold ${
-                    dayDone ? "bg-accent text-accent-foreground" : "gradient-primary text-primary-foreground"
+                  className={`flex h-12 min-w-14 shrink-0 items-center justify-center rounded-2xl px-2.5 font-display text-base font-bold shadow-[inset_0_2px_0_hsl(0_0%_100%/0.3),inset_0_-4px_0_hsl(190_80%_8%/0.18)] ${
+                    dayDone ? "bg-success text-success-foreground" : "bg-gold text-gold-foreground"
                   }`}
                 >
-                  {dayDone ? <CalendarCheck className="h-3.5 w-3.5" /> : `Day ${d.day}`}
+                  {dayDone ? <Check className="h-6 w-6" strokeWidth={3} /> : `Day ${d.day}`}
                 </span>
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-foreground">{d.title}</p>
-                  <p className="text-[10px] text-muted-foreground">{dayDate(plan, d.day)}</p>
+                  <p className="font-display text-lg font-bold leading-tight">{d.title}</p>
+                  <p className="text-sm text-muted-foreground">{dayDate(plan, d.day)}</p>
                 </div>
               </div>
               <ul className="mt-3 space-y-1.5">
@@ -352,11 +348,11 @@ const PlanView = ({
                     <li key={k}>
                       <button
                         onClick={() => onToggle(plan, k)}
-                        className="flex w-full items-start gap-2.5 rounded-lg px-1 py-1 text-left text-sm transition-colors hover:bg-secondary/60"
+                        className="flex w-full items-start gap-2.5 rounded-xl px-2 py-1.5 text-left text-base transition-colors hover:bg-secondary/60"
                       >
                         <span
-                          className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors ${
-                            checked ? "border-accent bg-accent text-accent-foreground" : "border-muted-foreground/40"
+                          className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 transition-colors ${
+                            checked ? "border-success bg-success text-success-foreground" : "border-muted-foreground/40"
                           }`}
                         >
                           {checked && <Check className="h-3 w-3" />}
@@ -367,7 +363,7 @@ const PlanView = ({
                   );
                 })}
               </ul>
-              {d.tip && <p className="mt-2 rounded-lg bg-secondary px-2.5 py-1.5 text-xs text-secondary-foreground">💡 {d.tip}</p>}
+              {d.tip && <p className="mt-2 rounded-xl bg-secondary px-3 py-2 text-sm text-secondary-foreground"><b>Tip:</b> {d.tip}</p>}
             </li>
           );
         })}
