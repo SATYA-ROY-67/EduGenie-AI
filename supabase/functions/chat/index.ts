@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
+import { NO_PROVIDER_ERROR, pickProvider } from "../_shared/aiProvider.ts";
 import { languageInstruction } from "./language.ts";
 
 const corsHeaders = {
@@ -176,44 +177,20 @@ serve(async (req) => {
     const modeInstruction = MODE_PROMPTS[mode] ?? MODE_PROMPTS.chat;
     const systemPrompt = `${BASE_PROMPT}\n\n${modeInstruction}\n\n${languageInstruction(messages)}`;
 
-    // Prefer OpenRouter when configured; fall back to Lovable AI Gateway.
-    const OPENROUTER_API_KEY = Deno.env.get("OPENROUTER_API_KEY");
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-
-    let endpoint: string;
-    let authHeader: string;
-    let model: string;
-    const extraHeaders: Record<string, string> = {};
-
-    if (OPENROUTER_API_KEY) {
-      endpoint = "https://openrouter.ai/api/v1/chat/completions";
-      authHeader = `Bearer ${OPENROUTER_API_KEY}`;
-      model = "meta-llama/llama-3-8b-instruct";
-      extraHeaders["HTTP-Referer"] = "https://edugenie.ai";
-      extraHeaders["X-Title"] = "EduGenie AI";
-    } else if (LOVABLE_API_KEY) {
-      endpoint = "https://ai.gateway.lovable.dev/v1/chat/completions";
-      authHeader = `Bearer ${LOVABLE_API_KEY}`;
-      model = "google/gemini-3-flash-preview";
-    } else {
+    const provider = pickProvider((name) => Deno.env.get(name), {
+      model: Deno.env.get("CHAT_MODEL"),
+      groqModel: "openai/gpt-oss-120b",
+    });
+    if (!provider) {
       await refund();
-      return new Response(
-        JSON.stringify({
-          error: "No AI provider configured. Set OPENROUTER_API_KEY or LOVABLE_API_KEY.",
-        }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
-      );
+      return json({ error: NO_PROVIDER_ERROR }, 500);
     }
 
-    const response = await fetch(endpoint, {
+    const response = await fetch(provider.endpoint, {
       method: "POST",
-      headers: {
-        Authorization: authHeader,
-        "Content-Type": "application/json",
-        ...extraHeaders,
-      },
+      headers: provider.headers,
       body: JSON.stringify({
-        model,
+        model: provider.model,
         messages: [
           { role: "system", content: systemPrompt },
           ...messages,
@@ -221,6 +198,7 @@ serve(async (req) => {
         stream: true,
         temperature,
         top_p: topP,
+        ...provider.extraBody,
       }),
     });
 

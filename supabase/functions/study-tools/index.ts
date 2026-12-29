@@ -9,6 +9,16 @@
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
+import { NO_PROVIDER_ERROR, pickProvider } from "../_shared/aiProvider.ts";
+import {
+  clean,
+  extractJson,
+  QUIZ_SIZE,
+  validatePlan,
+  validateQuiz,
+  type PlanDay,
+  type QuizQuestion,
+} from "./parse.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -22,11 +32,7 @@ const json = (body: unknown, status = 200) =>
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
 
-const QUIZ_SIZE = 10;
 const MAX_PLAN_DAYS = 30;
-
-const clean = (v: unknown, max: number) =>
-  typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "";
 
 /** Escape % and _ so ilike() does an exact, case-insensitive match. */
 const likeExact = (v: string) => v.replace(/[\\%_]/g, (c) => `\\${c}`);
@@ -38,40 +44,26 @@ const todayIST = () => new Date(Date.now() + 5.5 * 60 * 60 * 1000).toISOString()
 // AI provider (same keys as the chat function)
 // ---------------------------------------------------------------------------
 async function callAI(system: string, user: string): Promise<string> {
-  const OPENROUTER_API_KEY = Deno.env.get("OPENROUTER_API_KEY");
-  const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-
-  let endpoint: string;
-  let auth: string;
-  let model: string;
-  const extra: Record<string, string> = {};
-
-  if (OPENROUTER_API_KEY) {
-    endpoint = "https://openrouter.ai/api/v1/chat/completions";
-    auth = `Bearer ${OPENROUTER_API_KEY}`;
+  const provider = pickProvider((name) => Deno.env.get(name), {
     // Quizzes need clean JSON; a stronger model can be set without a code change.
-    model = Deno.env.get("STUDY_TOOLS_MODEL") ?? "meta-llama/llama-3-8b-instruct";
-    extra["HTTP-Referer"] = "https://edugenie.ai";
-    extra["X-Title"] = "EduGenie AI";
-  } else if (LOVABLE_API_KEY) {
-    endpoint = "https://ai.gateway.lovable.dev/v1/chat/completions";
-    auth = `Bearer ${LOVABLE_API_KEY}`;
-    model = Deno.env.get("STUDY_TOOLS_MODEL") ?? "google/gemini-3-flash-preview";
-  } else {
-    throw new Error("No AI provider configured. Set OPENROUTER_API_KEY or LOVABLE_API_KEY.");
-  }
+    model: Deno.env.get("STUDY_TOOLS_MODEL"),
+    // A different model from chat, so quizzes don't eat the chat model's daily quota.
+    groqModel: "openai/gpt-oss-20b",
+  });
+  if (!provider) throw new Error(NO_PROVIDER_ERROR);
 
-  const resp = await fetch(endpoint, {
+  const resp = await fetch(provider.endpoint, {
     method: "POST",
-    headers: { Authorization: auth, "Content-Type": "application/json", ...extra },
+    headers: provider.headers,
     body: JSON.stringify({
-      model,
+      model: provider.model,
       messages: [
         { role: "system", content: system },
         { role: "user", content: user },
       ],
       temperature: 0.4,
       max_tokens: 4000,
+      ...provider.extraBody,
     }),
   });
   if (!resp.ok) {
@@ -84,58 +76,9 @@ async function callAI(system: string, user: string): Promise<string> {
   return content;
 }
 
-/** Pull the first JSON object out of a model reply (handles ```json fences). */
-function extractJson(text: string): unknown {
-  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  const body = fenced ? fenced[1] : text;
-  const start = body.indexOf("{");
-  const end = body.lastIndexOf("}");
-  if (start === -1 || end <= start) throw new Error("No JSON in AI response");
-  return JSON.parse(body.slice(start, end + 1));
-}
-
 // ---------------------------------------------------------------------------
 // Quiz
 // ---------------------------------------------------------------------------
-interface QuizQuestion {
-  q: string;
-  options: string[];
-  correct: number;
-  explanation: string;
-}
-
-function validateQuiz(raw: unknown): QuizQuestion[] {
-  const list = (raw as { questions?: unknown })?.questions;
-  if (!Array.isArray(list)) throw new Error("questions missing");
-  const out: QuizQuestion[] = [];
-  for (const item of list) {
-    const r = item as Record<string, unknown>;
-    const q = clean(r.q ?? r.question, 600);
-    const options = Array.isArray(r.options) ? r.options.map((o) => clean(o, 200)) : [];
-    let correct = r.correct ?? r.answer;
-    if (typeof correct === "string") {
-      const letter = correct.trim().toUpperCase().charAt(0);
-      correct = "ABCD".includes(letter) ? "ABCD".indexOf(letter) : Number(correct);
-    }
-    const explanation = clean(r.explanation, 800);
-    if (
-      q &&
-      options.length === 4 &&
-      options.every(Boolean) &&
-      typeof correct === "number" &&
-      Number.isInteger(correct) &&
-      correct >= 0 &&
-      correct <= 3
-    ) {
-      // Strip "A) " style prefixes the model sometimes adds.
-      const opts = options.map((o) => o.replace(/^[A-D][).:\-]\s+/i, ""));
-      out.push({ q, options: opts, correct, explanation: explanation || "Sahi option upar highlight hai." });
-    }
-  }
-  if (out.length < Math.min(5, QUIZ_SIZE)) throw new Error(`Only ${out.length} valid questions`);
-  return out.slice(0, QUIZ_SIZE);
-}
-
 const QUIZ_SYSTEM = `You are EduGenie AI, a quiz maker for Indian college students (B.Tech / BCA / BBA etc., e.g. LPU).
 Write exam-style multiple choice questions. Questions and options may be in English (technical terms stay English).
 Explanations must be in simple Hinglish (Hindi in Roman script mixed with English), 1-3 short sentences, explaining WHY the answer is right.
@@ -147,29 +90,6 @@ Reply with ONLY valid JSON, no markdown, in this exact shape:
 // ---------------------------------------------------------------------------
 // Study plan
 // ---------------------------------------------------------------------------
-interface PlanDay {
-  day: number;
-  title: string;
-  tasks: string[];
-  tip?: string;
-}
-
-function validatePlan(raw: unknown, maxDays: number): { summary: string; days: PlanDay[] } {
-  const r = raw as { summary?: unknown; days?: unknown };
-  if (!Array.isArray(r?.days)) throw new Error("days missing");
-  const days: PlanDay[] = [];
-  for (const d of r.days) {
-    const x = d as Record<string, unknown>;
-    const title = clean(x.title ?? x.focus, 120);
-    const tasks = Array.isArray(x.tasks) ? x.tasks.map((t) => clean(t, 240)).filter(Boolean).slice(0, 6) : [];
-    if (!title || tasks.length === 0) continue;
-    days.push({ day: days.length + 1, title, tasks, tip: clean(x.tip, 240) || undefined });
-    if (days.length >= maxDays) break;
-  }
-  if (days.length === 0) throw new Error("No valid days");
-  return { summary: clean(r.summary, 600), days };
-}
-
 const PLAN_SYSTEM = `You are EduGenie AI, a friendly study coach for Indian college students (e.g. LPU).
 Make a realistic day-by-day study plan. Write in simple Hinglish (Hindi in Roman script mixed with English); keep technical terms in English.
 Each day has a short title, 2-5 concrete tasks (what to study / practise, with rough time), and an optional one-line tip.

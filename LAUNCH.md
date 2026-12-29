@@ -17,30 +17,37 @@ Simple Hinglish guide. Upar se neeche order me karo. Har step ke saath ✅ lagat
    npm install
    ```
 3. Supabase CLI (functions deploy ke liye): `npm i -g supabase` phir `supabase login` (browser me login hoga).
-4. Project link karo: `supabase link --project-ref iuextuzofvwyiguzplcj`
+4. Project link karo: `supabase link --project-ref djaovxtfbrjhfkkdsuiu`
 
 ---
 
 ## Part 1: Supabase backend setup (sabse pehle yahi)
 
-Dashboard: https://supabase.com/dashboard/project/iuextuzofvwyiguzplcj
+Dashboard: https://supabase.com/dashboard/project/djaovxtfbrjhfkkdsuiu
 
 ### 1.1 Database SQL (order important hai)
 SQL Editor → New query → file ka pura content paste → **Run**. Ek ek karke:
 1. `supabase/migrations/20261202000000_auth_daily_limits.sql` (login + daily limit tables)
 2. `supabase/migrations/20261202010000_daily_quiz_study_plan.sql` (quiz + study plan tables)
+3. `supabase/migrations/20261226000000_raise_free_daily_limit.sql` (free limit 50 messages/day)
+4. `supabase/migrations/20261227000000_demo_usage.sql` (bina login wale demo ki daily limit)
 
-Ya CLI se dono ek saath: `supabase db push`
+Ya CLI se sab ek saath: `supabase db push`
 
 Check: Table Editor me `plans`, `profiles`, `daily_usage`, `quiz_attempts`, `study_plans` dikhne chahiye.
 
 ### 1.2 Secrets (Edge Functions → Secrets / "Manage secrets")
 | Secret | Value | Zaroori? |
 |---|---|---|
-| `OPENROUTER_API_KEY` | https://openrouter.ai/keys se key | ✅ Haan |
-| `STUDY_TOOLS_MODEL` | Quiz/plan ke liye better model, jaise `google/gemini-2.0-flash-001` | Recommended |
+| `GROQ_API_KEY` | https://console.groq.com/keys se **free** key (card nahi chahiye). Chat `openai/gpt-oss-120b`, quiz/plan `openai/gpt-oss-20b` pe chalte hain, dono ka alag ~1,000 requests/din free | ✅ Haan (free launch) |
+| `OPENROUTER_API_KEY` | Baad me paid models ke liye (https://openrouter.ai/keys). `GROQ_API_KEY` set ho to Groq hi use hota hai | Baad me |
+| `CHAT_MODEL` | Chat ka model badalna ho (default: Groq pe `openai/gpt-oss-120b`) | Optional |
+| `STUDY_TOOLS_MODEL` | Quiz/plan ka model (default: Groq pe `openai/gpt-oss-20b`) | Optional |
 | `STUDY_TOOLS_DAILY_CAP` | Free quiz/plan per din (default 15) | Optional |
 | `STUDY_TOOLS_USE_CREDITS` | `true` karo jab quiz/plan ko message limit me ginna ho (abhi free hai, mat daalo) | Baad me |
+| `DEMO_VISITOR_LIMIT` | `/demo` pe ek visitor ke live sawaal per din (default 3) | Optional |
+| `DEMO_DAILY_LIMIT` | `/demo` pe sab visitors ke milake live sawaal per din (default 30). `0` = live AI band, sirf saved answers | Optional |
+| `DEMO_MODEL` | Demo ka model (default: Groq pe `openai/gpt-oss-20b`) | Optional |
 | `FREE_RETRIES` | `false` karo jab Regenerate/Edit ko limit me ginna ho (abhi free hai, mat daalo) | Baad me |
 
 `SUPABASE_URL` aur `SUPABASE_SERVICE_ROLE_KEY` Supabase khud deta hai, unhe set nahi karna.
@@ -52,8 +59,9 @@ Check: Table Editor me `plans`, `profiles`, `daily_usage`, `quiz_attempts`, `stu
 supabase functions deploy chat
 supabase functions deploy study-tools
 supabase functions deploy delete-account
+supabase functions deploy demo-chat
 ```
-(Dashboard se bhi ho sakta hai: Edge Functions → Deploy new function → naam same rakhna → file paste.)
+CLI hi use karo: functions `_shared/` aur ek doosre ki files import karte hain, isliye dashboard mein ek file paste karne se kaam nahi chalega.
 
 ### 1.4 Login settings (Authentication)
 1. **Authentication → URL Configuration**
@@ -66,7 +74,7 @@ supabase functions deploy delete-account
 3. **Authentication → Providers → Google**: ON karo.
    - Google Cloud Console (https://console.cloud.google.com) → naya project → **APIs & Services → OAuth consent screen** (External, app name "EduGenie AI", support email, privacy policy link `https://<domain>/privacy`) → Publish.
    - **Credentials → Create credentials → OAuth client ID → Web application**
-     - Authorized redirect URI: `https://iuextuzofvwyiguzplcj.supabase.co/auth/v1/callback`
+     - Authorized redirect URI: `https://djaovxtfbrjhfkkdsuiu.supabase.co/auth/v1/callback`
    - Jo Client ID aur Client Secret mile, Supabase ke Google provider me paste karo → Save.
 4. (Optional) **Authentication → Emails / SMTP**: Supabase ka free email ghante me kuch hi mails bhejta hai. Launch ke baad zyada signups hon to Resend/Brevo jaisa SMTP laga dena.
 
@@ -79,9 +87,9 @@ supabase functions deploy delete-account
 3. **Environment Variables** me ye daalo (values Supabase → Project Settings → API se):
    | Name | Value |
    |---|---|
-   | `VITE_SUPABASE_URL` | `https://iuextuzofvwyiguzplcj.supabase.co` |
+   | `VITE_SUPABASE_URL` | `https://djaovxtfbrjhfkkdsuiu.supabase.co` |
    | `VITE_SUPABASE_PUBLISHABLE_KEY` | anon / publishable key |
-   | `VITE_SUPABASE_PROJECT_ID` | `iuextuzofvwyiguzplcj` |
+   | `VITE_SUPABASE_PROJECT_ID` | `djaovxtfbrjhfkkdsuiu` |
    | `VITE_SITE_URL` | tumhara live URL, jaise `https://edugenie-ai.vercel.app` |
    | `VITE_SUPPORT_EMAIL` | `satyajeetroychaudhary@gmail.com` (optional, ye default already set hai) |
 4. **Deploy**. URL milte hi Part 1.4 me Site URL + Redirect URL update karo, phir Vercel me `VITE_SITE_URL` sahi karke **Redeploy**.
